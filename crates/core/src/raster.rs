@@ -207,6 +207,32 @@ impl Image {
         self.options.check(w, h, self.frame_count())
     }
 
+    fn check_resample(&self, (sw, sh): (u32, u32), (w, h): (u32, u32)) -> Result<(), Error> {
+        let (sw, sh, w, h) = (u64::from(sw), u64::from(sh), u64::from(w), u64::from(h));
+        // Per axis, an output boundary can split a source pixel at most once.
+        // Thus a whole row/column visits at most source_len + output_len samples.
+        let horizontal = (sw + w).saturating_mul(sh);
+        let vertical = (sh + h).saturating_mul(w);
+        let work = match (sw == w, sh == h) {
+            (true, true) => w * h,
+            (true, false) => vertical,
+            (false, true) => horizontal,
+            (false, false) => {
+                // One frame at a time, at most 128 MiB of premultiplied RGBA accumulators.
+                const MAX_INTERMEDIATE_PIXELS: u64 = 128 * 1024 * 1024 / size_of::<Sample>() as u64;
+                if w * sh > self.options.max_pixels.min(MAX_INTERMEDIATE_PIXELS) {
+                    return Err(Error::LimitExceeded);
+                }
+                horizontal.saturating_add(vertical)
+            }
+        };
+        let frames = u64::try_from(self.frame_count()).unwrap_or(u64::MAX);
+        if work > self.options.max_pixels.saturating_mul(4) / frames {
+            return Err(Error::LimitExceeded);
+        }
+        Ok(())
+    }
+
     /// Resizes axes independently, like PHP's `resize`. Example: `image.resize(Some(32), None)?`.
     pub fn resize(&mut self, w: Option<u32>, h: Option<u32>) -> Result<&mut Self, Error> {
         self.resize_exact(w.unwrap_or(self.width()), h.unwrap_or(self.height()))
@@ -237,6 +263,7 @@ impl Image {
         if self.dimensions() == (w, h) {
             return Ok(self);
         }
+        self.check_resample(self.dimensions(), (w, h))?;
         Ok(self.transform(|f| resample(f, w, h, (0, 0, f.width(), f.height()))))
     }
 
@@ -259,6 +286,7 @@ impl Image {
         let (x, y) = anchor.position(self.dimensions(), (cw, ch), (0, 0));
         let (w, h) = if down { (w.min(cw), h.min(ch)) } else { (w, h) };
         self.check(w, h)?;
+        self.check_resample((cw, ch), (w, h))?;
         Ok(self.transform(|f| resample(f, w, h, (x as u32, y as u32, cw, ch))))
     }
 
@@ -317,6 +345,7 @@ impl Image {
         let (iw, ih) = self.dimensions();
         let (rw, rh) = fitted((iw, ih), Some(w), Some(h));
         let (rw, rh) = if down { (rw.min(iw), rh.min(ih)) } else { (rw, rh) };
+        self.check_resample((iw, ih), (rw, rh))?;
         let (x, y) = anchor.position((w, h), (rw, rh), (0, 0));
         Ok(self.transform(|f| {
             let mut canvas = RgbaImage::from_pixel(w, h, background.0);
@@ -545,41 +574,123 @@ fn fitted((w, h): (u32, u32), tw: Option<u32>, th: Option<u32>) -> (u32, u32) {
     }
 }
 
-// Average the fractional source-pixel areas covered by each output pixel. Weight color by alpha
-// so invisible RGB values don't bleed into visible neighboring pixels.
+type Sample = [f64; 4];
+
+fn premultiply(Rgba([r, g, b, a]): Rgba<u8>) -> Sample {
+    let alpha = f64::from(a);
+    [
+        f64::from(r) * alpha,
+        f64::from(g) * alpha,
+        f64::from(b) * alpha,
+        alpha,
+    ]
+}
+
+fn finish([r, g, b, alpha]: Sample, area: f64) -> Rgba<u8> {
+    if alpha == 0.0 {
+        return Color::TRANSPARENT.0;
+    }
+    let [r, g, b] = [r, g, b].map(|v| (v / alpha).round() as u8);
+    Rgba([r, g, b, (alpha / area).round() as u8])
+}
+
+// Use integer edge coordinates in units of 1/dst_len source pixels. The
+// weights for each output sum to src_len, with no floating-point boundary drift.
+fn area_sample(src_len: u32, dst_len: u32, dst: u32, mut sample: impl FnMut(u32) -> Sample) -> Sample {
+    let step = u64::from(dst_len);
+    let start = u64::from(dst) * u64::from(src_len);
+    let end = start + u64::from(src_len);
+    let mut sum = [0.0; 4];
+    for i in start / step..end.div_ceil(step) {
+        let weight = (end.min((i + 1) * step) - start.max(i * step)) as f64;
+        for (total, value) in sum.iter_mut().zip(sample(i as u32)) {
+            *total += weight * value;
+        }
+    }
+    sum
+}
+
+// Average fractional source-pixel areas in two passes. Keep premultiplied
+// channels unrounded until the end so transparent RGB cannot bleed into a neighbor.
 fn resample(src: &RgbaImage, w: u32, h: u32, (x0, y0, sw, sh): (u32, u32, u32, u32)) -> RgbaImage {
     if (w, h) == (sw, sh) {
         return imageops::crop_imm(src, x0, y0, sw, sh).to_image();
     }
-    let factor_x = f64::from(sw) / f64::from(w);
-    let factor_y = f64::from(sh) / f64::from(h);
+    let pixel = |x, y| premultiply(*src.get_pixel(x0 + x, y0 + y));
+    if w == sw {
+        return RgbaImage::from_fn(w, h, |x, y| {
+            finish(area_sample(sh, h, y, |sy| pixel(x, sy)), f64::from(sh))
+        });
+    }
+    let row_sample = |x, y| area_sample(sw, w, x, |sx| pixel(sx, y));
+    if h == sh {
+        return RgbaImage::from_fn(w, h, |x, y| finish(row_sample(x, y), f64::from(sw)));
+    }
+
+    let stride = w as usize;
+    let mut horizontal = Vec::with_capacity(stride * sh as usize);
+    for y in 0..sh {
+        for x in 0..w {
+            horizontal.push(row_sample(x, y));
+        }
+    }
+    let area = f64::from(sw) * f64::from(sh);
     RgbaImage::from_fn(w, h, |x, y| {
-        let (l, r) = (
-            f64::from(x) * factor_x,
-            (f64::from(x + 1) * factor_x).min(f64::from(sw)),
-        );
-        let (t, b) = (
-            f64::from(y) * factor_y,
-            (f64::from(y + 1) * factor_y).min(f64::from(sh)),
-        );
-        let mut rgb = [0.0; 3];
-        let mut alpha = 0.0;
-        for sy in t as u32..b.ceil() as u32 {
-            let wy = b.min(f64::from(sy + 1)) - t.max(f64::from(sy));
-            for sx in l as u32..r.ceil() as u32 {
-                let wx = r.min(f64::from(sx + 1)) - l.max(f64::from(sx));
-                let source = src.get_pixel(x0 + sx, y0 + sy);
-                let weighted = wx * wy * f64::from(source.0[3]);
-                alpha += weighted;
-                for (acc, channel) in rgb.iter_mut().zip(source.0) {
-                    *acc += weighted * f64::from(channel);
-                }
-            }
-        }
-        if alpha <= 0.0 {
-            return Color::TRANSPARENT.0;
-        }
-        let [r, g, b] = rgb.map(|v| (v / alpha).round() as u8);
-        Rgba([r, g, b, (alpha / (factor_x * factor_y)).round() as u8])
+        let sum = area_sample(sh, h, y, |sy| horizontal[sy as usize * stride + x as usize]);
+        finish(sum, area)
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn resize_shrinks_one_axis_and_expands_the_other_without_color_bleed() -> Result<(), Error> {
+        let source = RgbaImage::from_fn(4096, 2, |x, y| match (x % 2, y) {
+            (0, 0) => Rgba([200, 0, 0, 255]),
+            (1, 0) => Rgba([0, 255, 0, 0]),
+            (_, _) => Rgba([0, 0, 200, 255]),
+        });
+        let mut image = Image::single(source, ImageOptions::default(), None);
+        image.resize(Some(2), Some(4095))?;
+        assert_eq!(image.dimensions(), (2, 4095));
+        assert_eq!(image.pick_color(0, 0), Some(Color(Rgba([200, 0, 0, 128]))));
+        assert_eq!(image.pick_color(1, 2047), Some(Color(Rgba([67, 0, 133, 191]))));
+        assert_eq!(image.pick_color(1, 4094), Some(Color(Rgba([0, 0, 200, 255]))));
+        Ok(())
+    }
+
+    #[test]
+    fn resize_rejects_an_oversized_intermediate_before_mutation() -> Result<(), Error> {
+        let mut image = Image::create(2, 4096)?;
+        assert!(matches!(
+            image.resize(Some(4096), Some(2)),
+            Err(Error::LimitExceeded)
+        ));
+        assert_eq!(image.dimensions(), (2, 4096));
+        Ok(())
+    }
+
+    #[test]
+    fn resize_caps_total_work_across_frames_before_mutation() {
+        let source = RgbaImage::new(2, 32);
+        let options = ImageOptions {
+            max_pixels: 2048,
+            ..ImageOptions::default()
+        };
+        let frames = vec![Frame::new(source); 3];
+        let mut image = Image::animated(frames, options, LoopCount::Infinite);
+        assert!(matches!(
+            image.resize(Some(48), Some(1)),
+            Err(Error::LimitExceeded)
+        ));
+        assert_eq!(image.dimensions(), (2, 32));
+        assert!(
+            image
+                .rest
+                .iter()
+                .all(|frame| frame.buffer().dimensions() == (2, 32))
+        );
+    }
 }

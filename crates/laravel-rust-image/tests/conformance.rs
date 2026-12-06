@@ -89,6 +89,19 @@ fn source(pattern: &str, format: &str) -> Vec<u8> {
     fs::read(conformance_path().join(format!("fixtures/{pattern}-{format}.bin"))).checked()
 }
 
+fn webp_image_chunk(bytes: &[u8]) -> Option<[u8; 4]> {
+    let mut chunks = bytes.get(12..)?;
+    while let Some((&[a, b, c, d, l0, l1, l2, l3], rest)) = chunks.split_first_chunk::<8>() {
+        let kind = [a, b, c, d];
+        if matches!(&kind, b"VP8 " | b"VP8L") {
+            return Some(kind);
+        }
+        let size = usize::try_from(u32::from_le_bytes([l0, l1, l2, l3])).ok()?;
+        chunks = rest.get(size.checked_add(size % 2)?..)?;
+    }
+    None
+}
+
 fn match_facts(case: &Input, bytes: &[u8], mime: &str, value: &Value) {
     let (id, tolerance) = (case.id.as_str(), case.tolerance);
     let want: Facts = serde_json::from_value(value.clone()).checked();
@@ -272,15 +285,55 @@ fn image_fixtures() {
             if let Some(quality) = case.quality
                 && output.format() == Format::Webp
             {
-                let payload = output.to_bytes();
-                assert!(
-                    payload
-                        .windows(4)
-                        .any(|chunk| chunk == if quality == 100 { b"VP8L" } else { b"VP8 " }),
+                assert_eq!(
+                    webp_image_chunk(output.to_bytes()),
+                    Some(if quality == 100 { *b"VP8L" } else { *b"VP8 " }),
                     "{id}: WebP quality mode"
                 );
             }
         }
+    }
+}
+
+#[test]
+fn higher_lossy_quality_preserves_more_texture() {
+    let original = Image::read(&source("textured", "png")).checked();
+    let (width, height) = original.dimensions();
+    let rgb_error = |decoded: &Image| {
+        let mut sum = 0_u64;
+        for y in 0..height {
+            for x in 0..width {
+                let expected = original.pick_color(x, y).checked().channels();
+                let actual = decoded.pick_color(x, y).checked().channels();
+                sum += (0..3)
+                    .map(|c| u64::from(expected[c].abs_diff(actual[c])))
+                    .sum::<u64>();
+            }
+        }
+        sum
+    };
+
+    for (name, webp) in [("jpeg", false), ("webp", true)] {
+        let encode = |quality| {
+            if webp {
+                original.to_webp(Some(quality))
+            } else {
+                original.to_jpeg(Some(quality))
+            }
+            .checked()
+        };
+        let low = encode(35);
+        let high = encode(95);
+        assert!(
+            low.size() < high.size(),
+            "{name}: higher quality should retain more data"
+        );
+        let low_error = rgb_error(&Image::read(low.to_bytes()).checked());
+        let high_error = rgb_error(&Image::read(high.to_bytes()).checked());
+        assert!(
+            high_error < low_error,
+            "{name}: RGB error {low_error} at 35, {high_error} at 95"
+        );
     }
 }
 

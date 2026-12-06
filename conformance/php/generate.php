@@ -31,16 +31,18 @@ function source(string $pattern, string $format): string
         return $bytes;
     }
 
-    $gd = imagecreatetruecolor(24, 16);
+    [$width, $height] = $pattern === 'textured' ? [40, 30] : [24, 16];
+    $gd = imagecreatetruecolor($width, $height);
     imagealphablending($gd, false);
     imagesavealpha($gd, true);
-    for ($y = 0; $y < 16; ++$y) {
-        for ($x = 0; $x < 24; ++$x) {
+    for ($y = 0; $y < $height; ++$y) {
+        for ($x = 0; $x < $width; ++$x) {
             $value = match ($pattern) {
                 'checker' => ((intdiv($x, 6) + intdiv($y, 4)) % 2 === 0 ? 48 : 192) * 0x010101,
                 'gradient' => ($x * 7 << 16) | ($y * 9 << 8) | (($x + $y) * 5),
                 'alpha' => 0x40507896,
-                'gray' => 0x797979,
+                // A luma gradient plus high frequencies so lossy quality has measurable effects.
+                'textured' => (40 + 2 * $x + 3 * $y + ($x * 17 + $y * 13 + $x * $y) % 40) * 0x010101,
                 default => 0x507896,
             };
             imagesetpixel($gd, $x, $y, $value);

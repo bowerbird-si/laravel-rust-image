@@ -77,6 +77,16 @@
       ]
     },
     {
+      "id": "scale-down-shrinks",
+      "op": "scaleDown",
+      "pattern": "textured",
+      "args": [
+        20,
+        20
+      ],
+      "tolerance": 1
+    },
+    {
       "id": "cover",
       "op": "cover",
       "args": [
@@ -140,11 +150,13 @@
     },
     {
       "id": "flip",
-      "op": "flip"
+      "op": "flip",
+      "pattern": "gradient"
     },
     {
       "id": "flop",
-      "op": "flop"
+      "op": "flop",
+      "pattern": "gradient"
     },
     {
       "id": "rotate",
@@ -281,47 +293,47 @@
       "op": "encode",
       "format": "jpeg",
       "quality": 35,
-      "pattern": "flat",
-      "tolerance": 8
+      "pattern": "textured",
+      "tolerance": 32
     },
     {
       "id": "encode-jpeg-95",
       "op": "encode",
       "format": "jpeg",
       "quality": 95,
-      "pattern": "flat",
-      "tolerance": 8
+      "pattern": "textured",
+      "tolerance": 16
     },
     {
       "id": "encode-jpeg-100",
       "op": "encode",
       "format": "jpeg",
       "quality": 100,
-      "pattern": "flat",
-      "tolerance": 8
+      "pattern": "textured",
+      "tolerance": 2
     },
     {
       "id": "encode-webp-35",
       "op": "encode",
       "format": "webp",
       "quality": 35,
-      "pattern": "gray",
-      "tolerance": 12
+      "pattern": "textured",
+      "tolerance": 32
     },
     {
       "id": "encode-webp-95",
       "op": "encode",
       "format": "webp",
       "quality": 95,
-      "pattern": "flat",
-      "tolerance": 8
+      "pattern": "textured",
+      "tolerance": 16
     },
     {
       "id": "encode-webp-100",
       "op": "encode",
       "format": "webp",
       "quality": 100,
-      "pattern": "flat",
+      "pattern": "textured",
       "tolerance": 0
     },
     {

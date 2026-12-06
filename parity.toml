@@ -43,7 +43,7 @@ command = "conformance/generate.sh"
 outputs = ["conformance/fixtures"]
 
 [fixtures]
-count = 59
+count = 60
 source = "self"
 
 [parity]
@@ -628,7 +628,7 @@ id = "image.scale-down"
 upstream = "Image::scaleDown"
 status = "covered"
 core = true
-tests = ["conformance/cases/image.json#scale-down"]
+tests = ["conformance/cases/image.json#scale-down", "conformance/cases/image.json#scale-down-shrinks"]
 
 [[ability]]
 id = "image.cover"
@@ -980,5 +980,6 @@ reason = "Rust reads through ImageManager::read_path instead of treating files a
 [[ability]]
 id = "encoded.save"
 upstream = "EncodedImage::save"
-status = "planned"
+status = "covered"
 core = false
+tests = ["crates/core/src/encoding.rs::encoded_save_round_trips"]

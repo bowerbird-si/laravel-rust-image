@@ -267,3 +267,24 @@ impl Image {
         self.encode(Format::Bmp, None)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Color, ImageManager};
+
+    #[test]
+    fn encoded_save_round_trips() -> Result<(), Error> {
+        let directory = tempfile::tempdir()?;
+        let path = directory.path().join("saved.png");
+        let color = Color::rgb(23, 45, 67);
+        let encoded = Image::create(7, 5)?.fill(color).to_png()?;
+        encoded.save(&path)?;
+        assert_eq!(std::fs::read(&path)?, encoded.to_bytes());
+        let decoded = ImageManager::default().read_path(path)?;
+        assert_eq!(decoded.dimensions(), (7, 5));
+        assert_eq!(decoded.source_format(), Some(Format::Png));
+        assert_eq!(decoded.pick_color(4, 3), Some(color));
+        Ok(())
+    }
+}

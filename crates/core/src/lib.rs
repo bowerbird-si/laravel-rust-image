@@ -10,6 +10,7 @@
 mod color;
 mod encoding;
 mod raster;
+mod webp;
 
 pub use color::Color;
 pub use encoding::{EncodedImage, Format};
@@ -31,7 +32,7 @@ use image::{AnimationDecoder, DynamicImage, ImageDecoder, ImageReader, Limits, R
 #[derive(Debug)]
 #[non_exhaustive]
 pub enum Error {
-    /// An encoded input, canvas, or decoded frame set exceeds the configured budget.
+    /// An input, canvas, decoded frame set, or transform exceeds the configured budget.
     LimitExceeded,
     /// An image dimension is zero or an angle is not finite.
     InvalidGeometry,
@@ -205,8 +206,12 @@ impl ImageManager {
         if format == Format::Gif {
             return self.read_gif(bytes);
         }
+        let limits = self.options.codec_limits();
+        if format == Format::Webp {
+            webp::validate(bytes, limits.max_alloc.unwrap_or(u64::MAX))?;
+        }
         let mut reader = ImageReader::with_format(Cursor::new(bytes), format.codec());
-        reader.limits(self.options.codec_limits());
+        reader.limits(limits);
         let mut decoder = reader.into_decoder()?;
         let (width, height) = decoder.dimensions();
         self.options.check(width, height, 1)?;
