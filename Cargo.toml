@@ -12,8 +12,12 @@ homepage = "https://oss.bowerbird.si/image/"
 authors = ["Bowerbird SI"]
 
 [workspace.dependencies]
-# The framework, when a crate needs it (add `laravel-rust.workspace = true` to that crate):
-# laravel-rust = { version = "0.2", default-features = false }
+laravel-rust = { version = "0.2", default-features = false }
+image = { version = "0.25.10", default-features = false, features = ["bmp", "gif", "jpeg", "png", "webp"] }
+base64 = "0.23"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
 [workspace.lints.rust]
 unsafe_code = "forbid"
 missing_docs = "deny"

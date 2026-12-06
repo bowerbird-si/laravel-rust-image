@@ -9,6 +9,20 @@ commit = "8a8bd2c7bb4a9aa2b046ff066fd1cd44b1de0da2"     # the full commit SHA of
 license = "MIT"
 url = "https://github.com/Intervention/image-laravel"
 
+[upstream.image_v3]
+package = "intervention/image"
+version = "3.11.10"
+commit = "af6e5cfa403233cec4c4347e475addcbdc5b8f07"
+license = "MIT"
+url = "https://github.com/Intervention/image"
+
+[upstream.image_v4]
+package = "intervention/image"
+version = "4.4.3"
+commit = "659a5cd661cc323467b141178940b6714ab80629"
+license = "MIT"
+url = "https://github.com/Intervention/image"
+
 [environment]
 # The normative PHP environment, pinned by digest. Fixtures generated elsewhere are not committed.
 image = "dunglas/frankenphp:1.13.1-php8.4-bookworm@sha256:433c1d21d37e256069cd65fbb475cc0d2f75240e49a20584712bbe155b033814"
@@ -16,26 +30,955 @@ php = "8.4"
 
 [environment.packages]
 "intervention/image-laravel" = "4.1.1"
+"intervention/image" = "3.11.10"
+
+# Wrapper fixtures use a separate lock at conformance/php/laravel/composer.lock.
+[environment.laravel_packages]
+"intervention/image-laravel" = "4.1.1"
+"intervention/image" = "4.4.3"
 
 [regenerate]
-setup = "install-php-extensions @composer >/dev/null"
+setup = "install-php-extensions gd exif @composer >/dev/null"
 command = "conformance/generate.sh"
 outputs = ["conformance/fixtures"]
 
 [fixtures]
-count = 0
+count = 59
 source = "self"
 
 [parity]
-level = "partial"
+level = "core"
 verified = 2026-12-06
 
-# One row per upstream ability, all `planned` at first. Mark at least one row core = true.
-# A covered ability names specific tests or cases, for example:
-# tests = ["tests/limit.rs::multibyte_ellipsis", "conformance/cases/str.json#limit-multibyte"]
-# See the php-parity skill.
 [[ability]]
-id = "example"
-upstream = "Replace with the first ability of intervention/image-laravel"
-status = "planned"
+id = "laravel.publish-config"
+upstream = "ServiceProvider::boot vendor:publish"
+status = "diverged"
 core = true
+reason = "Typed Rust configuration replaces publishing a PHP config file."
+
+[[ability]]
+id = "laravel.legacy-config"
+upstream = "config/image.php fallback"
+status = "diverged"
+core = true
+reason = "The Rust provider reads one typed section, not the legacy config/image.php fallback."
+
+[[ability]]
+id = "laravel.driver"
+upstream = "intervention-image.driver / IMAGE_DRIVER"
+status = "diverged"
+core = true
+reason = "The Rust codecs replace GD and do not load external drivers."
+
+[[ability]]
+id = "laravel.service-provider.boot"
+upstream = "ServiceProvider::boot Response::image registration"
+status = "diverged"
+core = true
+reason = "A typed HTTP helper replaces the dynamic response macro."
+
+[[ability]]
+id = "laravel.service-provider.register"
+upstream = "ServiceProvider::register singleton bindings"
+status = "diverged"
+core = true
+reason = "A typed Rust singleton replaces the three PHP service container bindings."
+
+[[ability]]
+id = "laravel.facade.binding"
+upstream = "Facades\\Image::BINDING intervention.image"
+status = "diverged"
+core = true
+reason = "Static Rust convenience methods use default options, while configured_manager resolves the per-app singleton."
+
+[[ability]]
+id = "laravel.config.auto-orientation"
+upstream = "intervention-image.options.autoOrientation"
+status = "covered"
+core = true
+tests = ["conformance/cases/laravel.json#defaults"]
+
+[[ability]]
+id = "laravel.config.decode-animation"
+upstream = "intervention-image.options.decodeAnimation"
+status = "covered"
+core = true
+tests = ["conformance/cases/laravel.json#defaults"]
+
+[[ability]]
+id = "laravel.config.background-color"
+upstream = "intervention-image.options.backgroundColor"
+status = "covered"
+core = true
+tests = ["conformance/cases/laravel.json#defaults"]
+
+[[ability]]
+id = "laravel.config.strip"
+upstream = "intervention-image.options.strip"
+status = "covered"
+core = true
+tests = ["conformance/cases/laravel.json#defaults"]
+
+[[ability]]
+id = "laravel.facade.create-image"
+upstream = "Facades\\Image::createImage"
+status = "covered"
+core = true
+tests = ["conformance/cases/laravel.json#response-default"]
+
+[[ability]]
+id = "laravel.facade.decode"
+upstream = "Facades\\Image::decode"
+status = "diverged"
+core = true
+reason = "Rust uses typed input entry points instead of trying an ordered list of PHP decoders."
+
+[[ability]]
+id = "laravel.facade.decode-binary"
+upstream = "Facades\\Image::decodeBinary"
+status = "covered"
+core = true
+tests = ["conformance/cases/laravel.json#response-original"]
+
+[[ability]]
+id = "laravel.facade.decode-path"
+upstream = "Facades\\Image::decodePath"
+status = "covered"
+core = true
+tests = ["conformance/cases/laravel.json#decode-path"]
+
+[[ability]]
+id = "laravel.facade.decode-stream"
+upstream = "Facades\\Image::decodeStream"
+status = "covered"
+core = true
+tests = ["conformance/cases/laravel.json#decode-stream"]
+
+[[ability]]
+id = "laravel.facade.decode-base64"
+upstream = "Facades\\Image::decodeBase64"
+status = "covered"
+core = true
+tests = ["conformance/cases/laravel.json#decode-base64"]
+
+[[ability]]
+id = "laravel.facade.decode-data-uri"
+upstream = "Facades\\Image::decodeDataUri"
+status = "covered"
+core = true
+tests = ["conformance/cases/laravel.json#decode-data-uri"]
+
+[[ability]]
+id = "laravel.facade.decode-spl-file-info"
+upstream = "Facades\\Image::decodeSplFileInfo"
+status = "covered"
+core = true
+tests = ["conformance/cases/laravel.json#decode-file-info"]
+
+[[ability]]
+id = "laravel.response.new"
+upstream = "ImageResponseFactory::__construct"
+status = "covered"
+core = true
+tests = ["conformance/cases/laravel.json#response-explicit", "conformance/cases/laravel.json#response-original", "conformance/cases/laravel.json#response-default"]
+
+[[ability]]
+id = "laravel.response.make"
+upstream = "ImageResponseFactory::make"
+status = "covered"
+core = true
+tests = ["conformance/cases/laravel.json#response-explicit", "conformance/cases/laravel.json#response-original", "conformance/cases/laravel.json#response-default"]
+
+[[ability]]
+id = "laravel.response.response"
+upstream = "ImageResponseFactory::response"
+status = "covered"
+core = true
+tests = ["conformance/cases/laravel.json#response-explicit", "conformance/cases/laravel.json#response-original", "conformance/cases/laravel.json#response-default"]
+
+[[ability]]
+id = "manager.new"
+upstream = "ImageManager::__construct"
+status = "diverged"
+core = true
+reason = "Options are configured on the fixed Rust engine. Native and alternate PHP drivers are not exposed."
+
+[[ability]]
+id = "manager.with-driver"
+upstream = "ImageManager::withDriver"
+status = "diverged"
+core = true
+reason = "Options are configured on the fixed Rust engine. Native and alternate PHP drivers are not exposed."
+
+[[ability]]
+id = "manager.gd"
+upstream = "ImageManager::gd"
+status = "diverged"
+core = true
+reason = "Options are configured on the fixed Rust engine. Native and alternate PHP drivers are not exposed."
+
+[[ability]]
+id = "manager.imagick"
+upstream = "ImageManager::imagick"
+status = "diverged"
+core = true
+reason = "Options are configured on the fixed Rust engine. Native and alternate PHP drivers are not exposed."
+
+[[ability]]
+id = "manager.create"
+upstream = "ImageManager::create"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#create"]
+
+[[ability]]
+id = "manager.read"
+upstream = "ImageManager::read"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#read-png", "conformance/cases/image.json#read-jpeg", "conformance/cases/image.json#read-gif", "conformance/cases/image.json#read-webp", "conformance/cases/image.json#read-alpha", "conformance/cases/image.json#orient-auto", "conformance/cases/image.json#orient-disabled", "conformance/cases/image.json#gif-animation", "conformance/cases/image.json#gif-first-frame"]
+
+[[ability]]
+id = "manager.animate"
+upstream = "ImageManager::animate"
+status = "planned"
+core = false
+
+[[ability]]
+id = "manager.driver"
+upstream = "ImageManager::driver"
+status = "diverged"
+core = true
+reason = "Options are configured on the fixed Rust engine. Native and alternate PHP drivers are not exposed."
+
+[[ability]]
+id = "options.auto-orientation"
+upstream = "Config::$autoOrientation default"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#defaults", "conformance/cases/image.json#orient-auto", "conformance/cases/image.json#orient-disabled"]
+
+[[ability]]
+id = "options.decode-animation"
+upstream = "Config::$decodeAnimation default"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#defaults", "conformance/cases/image.json#gif-animation", "conformance/cases/image.json#gif-first-frame"]
+
+[[ability]]
+id = "options.blending-color"
+upstream = "Config::$blendingColor default"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#defaults", "conformance/cases/image.json#encode-jpeg-blended"]
+
+[[ability]]
+id = "options.strip"
+upstream = "Config::$strip default"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#defaults"]
+
+[[ability]]
+id = "options.metadata-strip"
+upstream = "Config::$strip metadata behavior"
+status = "diverged"
+core = true
+reason = "EXIF, XMP and resolution metadata are never emitted. JPEG, PNG and WebP may retain ICC profiles when strip is false."
+
+[[ability]]
+id = "image.new"
+upstream = "Image::__construct"
+status = "diverged"
+core = false
+reason = "Create through the Rust manager instead of constructing a PHP driver core."
+
+[[ability]]
+id = "image.driver"
+upstream = "Image::driver"
+status = "diverged"
+core = true
+reason = "Rust exposes options on the manager rather than a native driver object."
+
+[[ability]]
+id = "image.core"
+upstream = "Image::core"
+status = "diverged"
+core = true
+reason = "There are no PHP driver-specific native objects."
+
+[[ability]]
+id = "image.origin"
+upstream = "Image::origin"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#read-png", "conformance/cases/image.json#read-jpeg", "conformance/cases/image.json#read-gif", "conformance/cases/image.json#read-webp"]
+
+[[ability]]
+id = "image.set-origin"
+upstream = "Image::setOrigin"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.count"
+upstream = "Image::count"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#gif-animation", "conformance/cases/image.json#gif-first-frame"]
+
+[[ability]]
+id = "image.get-iterator"
+upstream = "Image::getIterator"
+status = "diverged"
+core = false
+reason = "Rust exposes frame count and delay but does not expose a frame iterator."
+
+[[ability]]
+id = "image.is-animated"
+upstream = "Image::isAnimated"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#gif-animation", "conformance/cases/image.json#gif-first-frame"]
+
+[[ability]]
+id = "image.remove-animation"
+upstream = "Image::removeAnimation"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.slice-animation"
+upstream = "Image::sliceAnimation"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.loops"
+upstream = "Image::loops"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.set-loops"
+upstream = "Image::setLoops"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.exif"
+upstream = "Image::exif"
+status = "diverged"
+core = false
+reason = "EXIF is read for orientation but is not exposed as a collection."
+
+[[ability]]
+id = "image.set-exif"
+upstream = "Image::setExif"
+status = "diverged"
+core = false
+reason = "Rust encoders do not emit EXIF data."
+
+[[ability]]
+id = "image.modify"
+upstream = "Image::modify"
+status = "diverged"
+core = false
+reason = "Rust only has typed Rust methods, not PHP driver modifier plugins."
+
+[[ability]]
+id = "image.analyze"
+upstream = "Image::analyze"
+status = "diverged"
+core = false
+reason = "Rust does not call PHP analyzer plugins."
+
+[[ability]]
+id = "image.encode"
+upstream = "Image::encode"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#encode-auto", "conformance/cases/image.json#encode-png", "conformance/cases/image.json#encode-bmp"]
+
+[[ability]]
+id = "image.save"
+upstream = "Image::save"
+status = "diverged"
+core = true
+reason = "Rust requires an explicit destination path; it does not overwrite the original input by default."
+
+[[ability]]
+id = "image.width"
+upstream = "Image::width"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#resize", "conformance/cases/image.json#resize-width-only"]
+
+[[ability]]
+id = "image.height"
+upstream = "Image::height"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#resize", "conformance/cases/image.json#resize-width-only"]
+
+[[ability]]
+id = "image.size"
+upstream = "Image::size"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#resize", "conformance/cases/image.json#scale"]
+
+[[ability]]
+id = "image.colorspace"
+upstream = "Image::colorspace"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.set-colorspace"
+upstream = "Image::setColorspace"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.resolution"
+upstream = "Image::resolution"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.set-resolution"
+upstream = "Image::setResolution"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.pick-color"
+upstream = "Image::pickColor"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#read-png", "conformance/cases/image.json#read-alpha"]
+
+[[ability]]
+id = "image.pick-colors"
+upstream = "Image::pickColors"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.blending-color"
+upstream = "Image::blendingColor"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.set-blending-color"
+upstream = "Image::setBlendingColor"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.blend-transparency"
+upstream = "Image::blendTransparency"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.profile"
+upstream = "Image::profile"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.set-profile"
+upstream = "Image::setProfile"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.remove-profile"
+upstream = "Image::removeProfile"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.reduce-colors"
+upstream = "Image::reduceColors"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.sharpen"
+upstream = "Image::sharpen"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.invert"
+upstream = "Image::invert"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#invert"]
+
+[[ability]]
+id = "image.pixelate"
+upstream = "Image::pixelate"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.greyscale"
+upstream = "Image::greyscale"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#greyscale"]
+
+[[ability]]
+id = "image.brightness"
+upstream = "Image::brightness"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#brightness"]
+
+[[ability]]
+id = "image.contrast"
+upstream = "Image::contrast"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#contrast"]
+
+[[ability]]
+id = "image.gamma"
+upstream = "Image::gamma"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.colorize"
+upstream = "Image::colorize"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#colorize"]
+
+[[ability]]
+id = "image.flip"
+upstream = "Image::flip"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#flip"]
+
+[[ability]]
+id = "image.flop"
+upstream = "Image::flop"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#flop"]
+
+[[ability]]
+id = "image.blur"
+upstream = "Image::blur"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#blur"]
+
+[[ability]]
+id = "image.rotate"
+upstream = "Image::rotate"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#rotate", "conformance/cases/image.json#rotate-alpha"]
+
+[[ability]]
+id = "image.orient"
+upstream = "Image::orient"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#orient-auto", "conformance/cases/image.json#orient-disabled", "conformance/cases/image.json#orient-manual"]
+
+[[ability]]
+id = "image.text"
+upstream = "Image::text"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.resize"
+upstream = "Image::resize"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#resize", "conformance/cases/image.json#resize-width-only"]
+
+[[ability]]
+id = "image.resize-down"
+upstream = "Image::resizeDown"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#resize-down"]
+
+[[ability]]
+id = "image.scale"
+upstream = "Image::scale"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#scale"]
+
+[[ability]]
+id = "image.scale-down"
+upstream = "Image::scaleDown"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#scale-down"]
+
+[[ability]]
+id = "image.cover"
+upstream = "Image::cover"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#cover", "conformance/cases/image.json#cover-odd"]
+
+[[ability]]
+id = "image.cover-down"
+upstream = "Image::coverDown"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#cover-down"]
+
+[[ability]]
+id = "image.resize-canvas"
+upstream = "Image::resizeCanvas"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.resize-canvas-relative"
+upstream = "Image::resizeCanvasRelative"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.pad"
+upstream = "Image::pad"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#pad"]
+
+[[ability]]
+id = "image.contain"
+upstream = "Image::contain"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#contain"]
+
+[[ability]]
+id = "image.crop"
+upstream = "Image::crop"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#crop", "conformance/cases/image.json#crop-outside"]
+
+[[ability]]
+id = "image.trim"
+upstream = "Image::trim"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.place"
+upstream = "Image::place"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#place", "conformance/cases/image.json#place-opacity"]
+
+[[ability]]
+id = "image.fill"
+upstream = "Image::fill"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#fill", "conformance/cases/image.json#fill-region"]
+
+[[ability]]
+id = "image.draw-pixel"
+upstream = "Image::drawPixel"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.draw-rectangle"
+upstream = "Image::drawRectangle"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.draw-ellipse"
+upstream = "Image::drawEllipse"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.draw-circle"
+upstream = "Image::drawCircle"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.draw-polygon"
+upstream = "Image::drawPolygon"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.draw-line"
+upstream = "Image::drawLine"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.draw-bezier"
+upstream = "Image::drawBezier"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.encode-by-media-type"
+upstream = "Image::encodeByMediaType"
+status = "diverged"
+core = true
+reason = "Rust requires an explicit MIME type and supports the five raster codecs, with numeric quality only."
+
+[[ability]]
+id = "image.encode-by-extension"
+upstream = "Image::encodeByExtension"
+status = "diverged"
+core = true
+reason = "Rust requires an explicit extension and supports the five raster codecs, with numeric quality only."
+
+[[ability]]
+id = "image.encode-by-path"
+upstream = "Image::encodeByPath"
+status = "diverged"
+core = true
+reason = "Rust requires an explicit path and supports the five raster codecs, with numeric quality only."
+
+[[ability]]
+id = "image.to-jpeg"
+upstream = "Image::toJpeg"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#encode-jpeg-35", "conformance/cases/image.json#encode-jpeg-95", "conformance/cases/image.json#encode-jpeg-100", "conformance/cases/image.json#encode-jpeg-blended"]
+
+[[ability]]
+id = "image.to-jpg"
+upstream = "Image::toJpg"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#encode-jpeg-95"]
+
+[[ability]]
+id = "image.to-jpeg2000"
+upstream = "Image::toJpeg2000"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.to-jp2"
+upstream = "Image::toJp2"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.to-png"
+upstream = "Image::toPng"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#encode-png"]
+
+[[ability]]
+id = "image.to-gif"
+upstream = "Image::toGif"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#encode-gif", "conformance/cases/image.json#gif-animation"]
+
+[[ability]]
+id = "image.to-webp"
+upstream = "Image::toWebp"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#encode-webp-35", "conformance/cases/image.json#encode-webp-95", "conformance/cases/image.json#encode-webp-100"]
+
+[[ability]]
+id = "image.to-bitmap"
+upstream = "Image::toBitmap"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#encode-bmp"]
+
+[[ability]]
+id = "image.to-bmp"
+upstream = "Image::toBmp"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#encode-bmp"]
+
+[[ability]]
+id = "image.to-avif"
+upstream = "Image::toAvif"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.to-tiff"
+upstream = "Image::toTiff"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.to-tif"
+upstream = "Image::toTif"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.to-heic"
+upstream = "Image::toHeic"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.debug"
+upstream = "Image::__debugInfo"
+status = "diverged"
+core = false
+reason = "Rust implements Debug with dimensions, source format and frame count."
+
+[[ability]]
+id = "image.clone"
+upstream = "Image::__clone"
+status = "planned"
+core = false
+
+[[ability]]
+id = "behavior.rotate-oblique"
+upstream = "Image::rotate arbitrary-angle edges"
+status = "diverged"
+core = true
+reason = "Rust computes the full geometric bounding box and uses nearest-neighbor sampling. Bundled GD can produce a smaller canvas and different edge pixels."
+
+[[ability]]
+id = "behavior.blur-cap"
+upstream = "Image::blur large amounts"
+status = "diverged"
+core = true
+reason = "Rust limits blur to 32 passes."
+
+[[ability]]
+id = "behavior.place-alpha"
+upstream = "Image::place partial opacity with two transparent images"
+status = "diverged"
+core = true
+reason = "Rust alpha composites transparent pixels without GD\u2019s opaque intermediate layer."
+
+[[ability]]
+id = "behavior.color-formats"
+upstream = "Driver color input"
+status = "diverged"
+core = true
+reason = "Rust accepts RGB hex, RGBA hex and transparent, not the full PHP color parser."
+
+[[ability]]
+id = "behavior.decode-limits"
+upstream = "ImageManager::read size limits"
+status = "diverged"
+core = true
+reason = "Rust imposes encoded byte, dimension, pixel and frame-count limits."
+
+[[ability]]
+id = "behavior.animation-formats"
+upstream = "ImageManager::read animated formats"
+status = "diverged"
+core = true
+reason = "Only GIF animation is retained."
+
+[[ability]]
+id = "behavior.binary-output"
+upstream = "Image::encode codec byte output"
+status = "diverged"
+core = true
+reason = "Codecs and codec options differ. JPEG and WebP allow quality; PHP encoding bytes and palette rounding are not an API guarantee."
+
+[[ability]]
+id = "encoded.media-type"
+upstream = "EncodedImage::mediaType"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#encode-png", "conformance/cases/image.json#encode-jpeg-95", "conformance/cases/image.json#encode-gif", "conformance/cases/image.json#encode-webp-100", "conformance/cases/image.json#encode-bmp"]
+
+[[ability]]
+id = "encoded.mimetype"
+upstream = "EncodedImage::mimetype"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#encode-png"]
+
+[[ability]]
+id = "encoded.to-data-uri"
+upstream = "EncodedImage::toDataUri"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#encode-png", "conformance/cases/image.json#encode-jpeg-95"]
+
+[[ability]]
+id = "encoded.to-string"
+upstream = "EncodedImage::toString"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#encode-png"]
+
+[[ability]]
+id = "encoded.string-cast"
+upstream = "EncodedImage::__toString"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#encode-png"]
+
+[[ability]]
+id = "encoded.size"
+upstream = "EncodedImage::size"
+status = "covered"
+core = true
+tests = ["conformance/cases/image.json#encode-png"]
+
+[[ability]]
+id = "encoded.new"
+upstream = "EncodedImage::__construct"
+status = "diverged"
+core = false
+reason = "EncodedImage is created by a typed Rust encoder."
+
+[[ability]]
+id = "encoded.debug"
+upstream = "EncodedImage::__debugInfo"
+status = "diverged"
+core = false
+reason = "Rust uses Debug instead of PHP debug hooks."
+
+[[ability]]
+id = "encoded.to-file-pointer"
+upstream = "EncodedImage::toFilePointer"
+status = "diverged"
+core = false
+reason = "Rust returns bytes instead of a PHP file pointer."
+
+[[ability]]
+id = "encoded.from-path"
+upstream = "EncodedImage::fromPath"
+status = "diverged"
+core = false
+reason = "Rust reads through ImageManager::read_path instead of treating files as encoded wrappers."
+
+[[ability]]
+id = "encoded.save"
+upstream = "EncodedImage::save"
+status = "planned"
+core = false

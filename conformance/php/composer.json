@@ -4,10 +4,15 @@
     "type": "project",
     "license": "MIT",
     "require": {
-        "php": "^8.4",
-        "intervention/image-laravel": "4.1.1"
+        "ext-exif": "*",
+        "ext-gd": "*",
+        "intervention/image": "3.11.10",
+        "php": "^8.4"
     },
     "config": {
-        "sort-packages": true
+        "sort-packages": true,
+        "platform": {
+            "php": "8.4.27"
+        }
     }
 }

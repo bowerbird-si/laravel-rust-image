@@ -1,7 +1,9 @@
 #!/usr/bin/env sh
-# Regenerates conformance/fixtures from intervention/image-laravel itself. Run through `scripts/kit parity
-# regenerate`, which uses the PHP image pinned in parity.toml.
+# Run in the digest-pinned FrankenPHP image. The kit installs GD, EXIF and Composer first.
 set -eu
 cd "$(dirname "$0")/php"
+mkdir -p ../fixtures
 composer install --no-interaction --no-progress --quiet
-php generate.php
+composer install --working-dir=laravel --no-interaction --no-progress --quiet
+php generate.php image
+php generate.php laravel

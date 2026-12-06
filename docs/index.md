@@ -1,9 +1,8 @@
-# laravel-rust-image
+# Laravel Rust Image
 
-Rust port of [`intervention/image-laravel`](https://github.com/Intervention/image-laravel): rust port of intervention/image-laravel: image manipulation, resizing, encoding and Laravel integration. Community package, not affiliated with Laravel.
+Laravel Rust Image reads and transforms raster images using Rust codecs and integrates with the Laravel for Rust service container and HTTP response types.
 
-| If you want to… | Read |
-| --- | --- |
-| Install the package and use it for the first time | [Getting started](getting-started.md) |
-| Find the Rust equivalent of a PHP call | [Migrating from PHP](migrating-from-php.md) |
 Community package, not affiliated with Laravel.
+
+- [Getting started](getting-started.md)
+- [Migrating from PHP](migrating-from-php.md)
