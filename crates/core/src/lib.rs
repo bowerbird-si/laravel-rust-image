@@ -208,7 +208,7 @@ impl ImageManager {
         }
         let limits = self.options.codec_limits();
         if format == Format::Webp {
-            webp::validate(bytes, limits.max_alloc.unwrap_or(u64::MAX))?;
+            webp::validate(bytes, &self.options, limits.max_alloc.unwrap_or(u64::MAX))?;
         }
         let mut reader = ImageReader::with_format(Cursor::new(bytes), format.codec());
         reader.limits(limits);
