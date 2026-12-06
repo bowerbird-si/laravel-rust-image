@@ -2,6 +2,27 @@
 
 Map Intervention Image v3 and intervention/image-laravel v4 calls to their typed Rust counterparts and review codec differences.
 
+## Side-by-side example
+
+PHP (`intervention/image-laravel`):
+
+```php
+use Intervention\Image\Laravel\Facades\Image;
+
+$thumb = Image::read($bytes)->cover(160, 160)->toWebp(90);
+return response((string) $thumb, 200, ['Content-Type' => $thumb->mediaType()]);
+```
+
+Rust (`laravel-rust-image`):
+
+```rust
+use laravel_rust_image::{Alignment, Image, into_image_response};
+
+let mut thumb = Image::read(&bytes)?;
+thumb.cover(160, 160, Alignment::Center)?;
+let response = into_image_response(thumb.to_webp(Some(90))?);
+```
+
 ## API mapping
 
 | PHP (`intervention/image` v3 / `image-laravel` v4) | Rust (`laravel-rust-image`) |

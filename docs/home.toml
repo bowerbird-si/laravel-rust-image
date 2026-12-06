@@ -3,7 +3,7 @@
 
 tagline = "Resize, crop and encode JPEG, PNG, GIF, WebP and BMP images in Rust and Laravel for Rust."
 lead = "Port of intervention/image-laravel 4.1.1 with Intervention Image v3 raster behavior, tested against 60 PHP-generated fixtures. Process raster uploads with pure Rust codecs, explicit memory and dimension budgets, and typed Laravel HTTP responses."
-install = "cargo add laravel-rust-image@0.1"
+install = "cargo add laravel-rust-image"
 
 [[feature]]
 title = "Pure Rust codecs, five raster formats"
@@ -58,4 +58,19 @@ options.strip = true;
 
 let manager = ImageManager::new(options);
 assert!(matches!(manager.read(b"<svg/>"), Err(Error::Svg)));
+"""
+
+[[example]]
+title = "Register in Laravel for Rust"
+text = "Add `ImageServiceProvider` to share a configured `ImageManager` singleton via `IMAGE_*` env vars or `with_config`."
+lang = "rust"
+code = """
+use laravel::Application;
+use laravel_rust_image::ImageServiceProvider;
+
+let app = Application::configure()
+    .with_providers(|providers| {
+        providers.add(ImageServiceProvider);
+    })
+    .create();
 """

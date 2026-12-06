@@ -2,6 +2,19 @@
 
 Common fixes for LimitExceeded budgets, deferred provider config errors, SVG rejection, JPEG alpha flattening, GIF animation and rotation direction.
 
+## `Error` reference (`laravel_rust_image::Error`)
+
+| Variant | Cause | Fix |
+| --- | --- | --- |
+| `Error::LimitExceeded` | Input bytes, dimensions, total pixels across frames, frame count, or resampling buffer exceeded `ImageOptions` | Inspect `max_input_bytes`, `max_dimension`, `max_pixels`, and `max_frames`, or disable animation decoding |
+| `Error::InvalidGeometry` | Zero width/height or non-finite rotation angle | Pass positive dimensions and finite degrees |
+| `Error::UnsupportedInput` | Unsupported format (AVIF, TIFF, HEIC, JPEG 2000), invalid base64, or malformed data URI | Validate upload format up front; use JPEG, PNG, GIF, WebP, or BMP |
+| `Error::Svg` | Input contains SVG markup (never rendered by this raster engine) | Reject SVG uploads with a 415/422 response or handle them separately |
+| `Error::InvalidColor` | Color string is not 3/4/6/8-digit hex or `"transparent"` | Pass hex (`#ffffff`) or `Color::rgb(...)` / `Color::rgba(...)` |
+| `Error::Codec(_)` | Underlying raster decoder/encoder rejected corrupted or incompatible data | Inspect the wrapped `image::ImageError` and reject invalid uploads |
+| `Error::Webp(_)` | WebP encoder rejected the frame or parameters | Check image dimensions and WebP quality (`1..=100`) |
+| `Error::Io(_)` | File or stream read/write failed | Check path permissions, disk space, and reader state |
+
 ## `Error::LimitExceeded` on dimensions below `max_dimension`
 
 **Symptom:** Decoding a GIF or calling `resize` returns `Error::LimitExceeded` even though both width and height are smaller than `max_dimension`.
