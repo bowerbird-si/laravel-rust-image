@@ -1,35 +1,35 @@
 # Migrating from PHP
 
-Map Intervention Image v3 operations to their typed Rust counterparts, and use the Laravel adapter when you need app-wide configuration or an HTTP response.
+Map Intervention Image v3 and intervention/image-laravel v4 calls to their typed Rust counterparts and review codec differences.
 
-| PHP | Rust |
+## API mapping
+
+| PHP (`intervention/image` v3 / `image-laravel` v4) | Rust (`laravel-rust-image`) |
 | --- | --- |
-| `Image::read($input)` or v4 `Image::decodeBinary($bytes)` | `Image::read(&bytes)` or an explicit manager input method |
-| `Image::create($w, $h)` or v4 `Image::createImage($w, $h)` | `Image::create(w, h)?` |
-| `app('intervention.image')` | Resolve or inject the registered `ImageManager` |
-| `resize`, `resizeDown`, `scale`, `scaleDown` | `resize`, `resize_down`, `scale`, `scale_down`; use `None` for an unspecified axis |
-| `cover`, `coverDown`, `crop`, `pad`, `contain` | Same operations with explicit `Alignment` and `Color` where applicable |
-| `flip`, `flop`, `rotate`, `orient` | Same names; positive rotation is counterclockwise |
-| `greyscale`, `invert`, `brightness`, `contrast`, `colorize`, `blur` | Same names |
-| `fill`, `fill($color, $x, $y)`, `place` | `fill`, `fill_region`, `place` |
-| `encode()`, `toPng()`, `toJpeg()`, `toWebp()`, `toGif()`, `toBmp()` | `encode_auto(None)`, `to_png()`, `to_jpeg(None)`, `to_webp(None)`, `to_gif()`, `to_bmp()` |
+| `Image::read($bytes)` / `Image::decodeBinary($bytes)` | `Image::read(&bytes)` or `manager.read(&bytes)` |
+| `Image::read($path)` | `manager.read_path(path)` |
+| `Image::read($stream)` | `manager.read_stream(reader)` |
+| `Image::read($base64)` / `Image::read($dataUri)` | `manager.read_base64(text)` / `manager.read_data_uri(uri)` |
+| `Image::create($w, $h)` / `Image::createImage($w, $h)` | `Image::create(w, h)?` or `manager.create(w, h)?` |
+| `app('intervention.image')` | `Inject<ImageManager>` or `configured_manager(&container).await?` |
+| `resize`, `resizeDown`, `scale`, `scaleDown` | `resize`, `resize_down`, `scale`, `scale_down` (`None` omits an axis) |
+| `cover`, `coverDown`, `crop`, `pad`, `contain` | Same names with typed `Alignment` and `Color` arguments |
+| `flip`, `flop`, `rotate`, `orient` | Same names (positive `rotate` is counterclockwise) |
+| `greyscale`, `invert`, `brightness`, `contrast`, `colorize`, `blur` | Same names (`blur` capped at 32 passes) |
+| `fill($color)`, `fill($color, $x, $y)`, `place(...)` | `fill(color)`, `fill_region(color, x, y)`, `place(&stamp, anchor, offset, opacity)` |
+| `encode()`, `toPng()`, `toJpeg()`, `toWebp()`, `toGif()`, `toBmp()` | `encode_auto(None)`, `to_png()`, `to_jpeg(q)`, `to_webp(q)`, `to_gif()`, `to_bmp()` |
+| `encodeByMediaType`, `encodeByExtension`, `encodeByPath`, `save` | `encode_by_media_type`, `encode_by_extension`, `encode_by_path`, `save` |
 | `(string) $encoded`, `$encoded->mediaType()`, `$encoded->toDataUri()` | `encoded.to_bytes()`, `encoded.media_type()`, `encoded.to_data_uri()` |
-| `Response::image($image)` | `image_response(&image, None, None)?` |
-| `vendor:publish` and legacy `config/image.php` | Use a typed `ImageConfig`, not copied PHP config files |
+| `Response::image($image)` | `image_response(&image, None, None)?` or `into_image_response(encoded)` |
+| `vendor:publish` / `config/intervention-image.php` | Typed `ImageConfig` (`with_config`) or `IMAGE_*` env vars |
 
-Rust keeps the raster as RGBA8 and uses typed formats and one Rust driver rather than loading GD,
-Imagick or Vips. PHP colors outside RGB hex, RGBA hex and `transparent` do not parse as Rust
-`Color`. SVG, JPEG 2000, AVIF, TIFF and HEIC are not supported. GIF animations are supported, but
-APNG and animated WebP are not retained. The API does not expose PHP native handles, custom
-encoders/decoders, or PHP's modifier and analyzer interfaces.
+## Behavioral differences from PHP
 
-Encoded bytes and file sizes differ. JPEG and WebP accept numeric quality and use different
-compressors. WebP quality 100 is lossless. GIF palettes and transparent RGB values may differ.
-Oblique rotation uses nearest-neighbor sampling on the full geometric bounding box, which may be larger than GD’s canvas. Partial-opacity placement uses alpha
-compositing and can differ on transparent pixels. Blur is capped at 32 passes.
+- **Single pure-Rust engine:** Images stay in RGBA8 in memory with pure Rust codecs rather than loading GD, Imagick or Vips. Native driver handles, dynamic driver switching, and custom PHP modifier/encoder/decoder classes are not exposed.
+- **Supported formats:** JPEG, PNG, GIF, WebP and BMP are supported. SVG is rejected with `Error::Svg`; JPEG 2000, AVIF, TIFF and HEIC return `Error::UnsupportedInput`. Only GIF retains multi-frame animations; APNG and animated WebP are not retained.
+- **Colors:** `Color::from_str` parses 3/4/6/8-digit hex strings (with or without `#`) and `"transparent"`. CSS named colors, `rgb(...)`, HSL and CMYK strings do not parse as `Color`.
+- **Codec output:** Encoded bytes and file sizes differ from GD/Imagick. JPEG and WebP accept `Option<u8>` quality (default 75, clamped `1..=100`); WebP quality `Some(100)` encodes lossless WebP. GIF palettes and transparent RGB values can differ.
+- **Rotation, placement and blur:** Oblique rotation uses nearest-neighbor sampling on the full geometric bounding box, which can be larger than GD's canvas. Partial-opacity `place` uses standard alpha compositing. `blur` is capped at 32 passes.
+- **Metadata:** EXIF orientation is applied at most once and EXIF/XMP/DPI metadata are never emitted. ICC profiles pass through on JPEG, PNG and WebP unless `strip` is enabled.
 
-EXIF orientation is applied at most once. EXIF, XMP and resolution metadata are not emitted.
-ICC profiles can be passed through in JPEG, PNG and WebP unless stripping is enabled. No PHP
-animation builder, advanced drawing, font rendering or colorspace conversion is provided in
-this port. The [coverage matrix](https://github.com/bowerbird-si/laravel-rust-image/blob/main/parity.toml)
-lists the tested and planned behavior.
+See [Limits and security](limits-and-security.md) for resource budgets, [Troubleshooting](troubleshooting.md) for common surprises, and the [coverage matrix](https://github.com/bowerbird-si/laravel-rust-image/blob/main/parity.toml) for every tested and planned ability.

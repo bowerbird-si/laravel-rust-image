@@ -1,30 +1,65 @@
 # Getting started
 
-Use the default manager to process a raster image, or register the service provider to share one configured manager across your Laravel application.
+Install laravel-rust-image for Laravel for Rust integration, or laravel-rust-image-core for standalone pure-Rust raster processing.
 
-Add the crate from crates.io.
+## Choose a crate
+
+| Crate | Purpose | Framework dependency |
+| --- | --- | --- |
+| `laravel-rust-image` | `ImageServiceProvider`, `ImageConfig`, `configured_manager`, `into_image_response`, `image_response`, plus re-exports of every core type. | `laravel-rust` 0.2 |
+| `laravel-rust-image-core` | Standalone `ImageManager`, `ImageOptions`, `Image`, `Alignment`, `Color`, `Format`, `EncodedImage`, `Orientation`, `Error` and `is_svg`. | None |
+
+Add the crate from crates.io:
 
 ```toml
 [dependencies]
 laravel-rust-image = "0.1"
 ```
 
-## Generate a thumbnail
+For framework-free usage (CLI tools, background workers, libraries), depend on the core crate instead:
 
-```rust
-use laravel_rust_image::{Alignment, Image, into_image_response};
-
-let manager = Image::manager();
-let mut thumbnail = manager.read_path("source.png")?;
-thumbnail.cover(160, 160, Alignment::Center)?;
-let response = into_image_response(thumbnail.to_webp(Some(90))?);
+```toml
+[dependencies]
+laravel-rust-image-core = "0.1"
 ```
 
-Use `read(&bytes)`, `read_path`, `read_stream`, `read_base64` or `read_data_uri` to choose an input
-explicitly. A path is always local and no method fetches a URL. JPEG, PNG, GIF, WebP and BMP are
-supported by the core crate without Laravel.
+## Quick start: create a WebP thumbnail response
 
-## Configure the app
+```rust
+use laravel_rust_image::{Alignment, Color, Error, Image, into_image_response};
+
+fn main() -> Result<(), Error> {
+    let source = Image::create(640, 480)?
+        .fill(Color::rgb(80, 120, 150))
+        .to_png()?;
+    let mut thumbnail = Image::read(source.to_bytes())?;
+    thumbnail.cover(160, 160, Alignment::Center)?;
+    let response = into_image_response(thumbnail.to_webp(Some(90))?);
+    assert_eq!(response.headers()["content-type"], "image/webp");
+    Ok(())
+}
+```
+
+CI runs this exact snippet in [quickstart.rs](../crates/laravel-rust-image/examples/quickstart.rs).
+
+## Choose an explicit input method
+
+Unlike PHP's polymorphic `Image::read($mixed)`, Rust separates each input source into a dedicated method on `ImageManager`. No method fetches remote URLs:
+
+| Method | Input | Notes |
+| --- | --- | --- |
+| `manager.read(&bytes)` | Encoded `&[u8]` slice | Checks `max_input_bytes`, rejects SVG (`Error::Svg`), detects format from magic bytes. |
+| `manager.read_path(path)` | Local filesystem path | Streams the file through `read_stream`; never treats strings as URLs. |
+| `manager.read_stream(reader)` | Any `std::io::Read` | Reads at most `max_input_bytes + 1` bytes so oversized streams fail cleanly. |
+| `manager.read_base64(text)` | Standard base64 `&str` | Checks encoded length budget before decoding. |
+| `manager.read_data_uri(uri)` | `data:image/<type>;base64,...` | Rejects `data:image/svg+xml` with `Error::Svg` before decoding. |
+| `manager.create(w, h)` | Width and height (`u32`) | Creates a transparent RGBA8 canvas checked against `max_dimension` and `max_pixels`. |
+
+Static helpers `Image::read(&bytes)`, `Image::create(w, h)` and `Image::manager()` use `ImageOptions::default()` and do not require a Laravel application.
+
+## Register in Laravel for Rust
+
+Add `ImageServiceProvider` to register the typed `ImageConfig` section and a singleton `ImageManager`:
 
 ```rust
 use laravel::Application;
@@ -35,26 +70,25 @@ let _app = Application::configure().with_providers(|providers| {
 });
 ```
 
-Resolve `ImageManager` through the container or inject it into a handler with
-`laravel::container::Inject<ImageManager>`. The helper `configured_manager(&container).await` uses that
-same singleton. The static `Image::read`, `Image::create` and `Image::manager` use defaults and do not
-depend on an application. To override the environment-backed section, set your own `ImageConfig` in
-the app's `with_config` hook.
+Resolve the shared manager via `laravel::container::Inject<ImageManager>` in route handlers, `app.resolve::<ImageManager>().await` on an `Application`, or `configured_manager(&container).await` when you hold a `Container`. Override environment defaults in code with `with_config`:
 
 | Environment variable | Default | Purpose |
 | --- | --- | --- |
-| `IMAGE_AUTO_ORIENTATION` | `true` | Apply EXIF orientation on read. |
-| `IMAGE_DECODE_ANIMATION` | `true` | Retain GIF frames, or decode only the first frame if false. |
-| `IMAGE_BLENDING_COLOR` | `ffffff` | RGB background for JPEG transparency. |
-| `IMAGE_STRIP` | `false` | Also strip ICC profiles where supported. EXIF is never emitted. |
-| `IMAGE_MAX_DIMENSION` | `8192` | Max width or height. |
-| `IMAGE_MAX_PIXELS` | `24000000` | Total pixel budget across frames. |
+| `IMAGE_AUTO_ORIENTATION` | `true` | Apply EXIF orientation automatically on read. |
+| `IMAGE_DECODE_ANIMATION` | `true` | Retain GIF animation frames, or decode only frame 0 when `false`. |
+| `IMAGE_BLENDING_COLOR` | `ffffff` | Background RGB color for JPEG alpha flattening. |
+| `IMAGE_STRIP` | `false` | Discard ICC profiles on read/encode. EXIF is never emitted. |
+| `IMAGE_MAX_DIMENSION` | `8192` | Maximum width or height in pixels. |
+| `IMAGE_MAX_PIXELS` | `24000000` | Total pixel budget across all frames. |
 | `IMAGE_MAX_FRAMES` | `512` | Maximum GIF frame count. |
-| `IMAGE_MAX_INPUT_BYTES` | `33554432` | Maximum encoded input size in bytes. |
+| `IMAGE_MAX_INPUT_BYTES` | `33554432` | Maximum encoded input size in bytes (32 MiB). |
 
-Use the binary MIME type returned by the encoder, not the name of the uploaded file. If you have not
-encoded the image yet, use `image_response(&image, None, None)` to use the original format or JPEG
-when the image has no source. PNG, JPEG, BMP and WebP outputs use the first frame of an animation.
+Raster work is synchronous. In async handlers, move non-trivial decode/resize/encode work onto `tokio::task::spawn_blocking` or a background job, and always serve the `media_type()` returned by `EncodedImage` rather than trusting an uploaded filename.
 
-Raster work is synchronous. In an async handler, hand off substantial image work to a blocking
-pool or a job, and choose limits appropriate for the app's workload.
+## Next steps
+
+- [Transforms and encoding](transforms-and-encoding.md) — every resize, crop, filter, watermark, animation and codec method.
+- [Laravel integration](laravel.md) — provider configuration, `image_response`, `into_image_response` and async offloading.
+- [Limits and security](limits-and-security.md) — resource budgets, SVG rejection and metadata stripping.
+- [Cookbook](cookbook.md) — compiled, test-backed end-to-end recipes.
+- [Troubleshooting](troubleshooting.md) — diagnosing `LimitExceeded`, alpha blending, animation and rotation pitfalls.

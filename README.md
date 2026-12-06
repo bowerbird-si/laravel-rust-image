@@ -73,7 +73,7 @@ for configuration and limits.
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-21 tests · 60 PHP fixtures · 3 fuzz targets (counted by `kit readme`)
+27 tests · 60 PHP fixtures · 3 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 ## Contributing

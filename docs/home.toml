@@ -1,0 +1,61 @@
+# The package's home page on oss.bowerbird.si (the docs site reads it at a pinned commit). The docs overview is
+# docs/index.md. Keep the claims in step with the README; every example here is checked against it.
+
+tagline = "Resize, crop and encode JPEG, PNG, GIF, WebP and BMP images in Rust and Laravel for Rust."
+lead = "Port of intervention/image-laravel 4.1.1 with Intervention Image v3 raster behavior, tested against 60 PHP-generated fixtures. Process raster uploads with pure Rust codecs, explicit memory and dimension budgets, and typed Laravel HTTP responses."
+install = "cargo add laravel-rust-image@0.1"
+
+[[feature]]
+title = "Pure Rust codecs, five raster formats"
+text = "Read and encode JPEG, PNG, GIF (including animated GIF frames), WebP (lossy and lossless) and BMP without linking libgd or ImageMagick."
+
+[[feature]]
+title = "Intervention-style transforms"
+text = "Resize, scale, cover, crop, pad, contain, flip, flop, rotate, orient, filter, flood-fill and watermark images with typed `Alignment` and `Color` values."
+
+[[feature]]
+title = "Bounded inputs and SVG rejection"
+text = "`ImageOptions` caps dimensions, total pixels across frames, GIF frame count and input bytes, rejects SVG inputs explicitly, and never fetches URLs."
+
+[[feature]]
+title = "Laravel for Rust provider and responses"
+text = "Register `ImageServiceProvider` to share a configured `ImageManager` singleton via `ImageConfig` and return typed responses with `into_image_response` and `image_response`."
+
+[[feature]]
+title = "Framework-free core crate"
+text = "Depend on `laravel-rust-image-core` directly when you want the same raster engine in any Rust binary or worker with no web framework dependency."
+
+[[example]]
+title = "Generate a WebP thumbnail response"
+text = "Read an image, center-crop to 160x160, encode as WebP, and wrap it as a Laravel HTTP response."
+lang = "rust"
+code = """
+use laravel_rust_image::{Alignment, Color, Error, Image, into_image_response};
+
+fn main() -> Result<(), Error> {
+    let source = Image::create(640, 480)?.fill(Color::rgb(80, 120, 150)).to_png()?;
+    let mut thumbnail = Image::read(source.to_bytes())?;
+    thumbnail.cover(160, 160, Alignment::Center)?;
+    let response = into_image_response(thumbnail.to_webp(Some(90))?);
+    assert_eq!(response.headers()["content-type"], "image/webp");
+    Ok(())
+}
+"""
+
+[[example]]
+title = "Enforce upload budgets with a configured manager"
+text = "Cap dimensions, pixel totals, frame counts and input size before decoding untrusted uploads."
+lang = "rust"
+code = """
+use laravel_rust_image::{Error, ImageManager, ImageOptions};
+
+let mut options = ImageOptions::default();
+options.max_dimension = 1024;
+options.max_pixels = 1_000_000;
+options.max_frames = 30;
+options.max_input_bytes = 2 * 1024 * 1024;
+options.strip = true;
+
+let manager = ImageManager::new(options);
+assert!(matches!(manager.read(b"<svg/>"), Err(Error::Svg)));
+"""
