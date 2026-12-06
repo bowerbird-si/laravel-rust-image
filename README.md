@@ -76,6 +76,15 @@ for configuration and limits.
 27 tests · 60 PHP fixtures · 3 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
+<!-- kit:related -->
+## Related packages
+
+- [`laravel-rust-purifier`](https://github.com/bowerbird-si/laravel-rust-purifier) ([docs](https://oss.bowerbird.si/purifier/)): allow-list HTML sanitization paired with image processing in CMS flows.
+- [`laravel-rust-pdf`](https://github.com/bowerbird-si/laravel-rust-pdf): export HTML pages with processed images to PDF 1.7 documents.
+- [`laravel-rust-avatar`](https://github.com/bowerbird-si/laravel-rust-avatar): initials-based avatar generator when users have no uploaded photo.
+- [`oxshelf`](https://github.com/bowerbird-si/oxshelf): self-hosted wiki built on laravel-rust-image, purifier and pdf.
+<!-- /kit:related -->
+
 ## Contributing
 
 Issues and pull requests are welcome, of any size: bug reports, failing test cases, docs fixes, new
