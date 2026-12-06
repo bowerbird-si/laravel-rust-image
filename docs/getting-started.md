@@ -2,11 +2,11 @@
 
 Use the default manager to process a raster image, or register the service provider to share one configured manager across your Laravel application.
 
-The package is pre-release. Add it from Git while evaluating it.
+Add the crate from crates.io.
 
 ```toml
 [dependencies]
-laravel-rust-image = { git = "https://github.com/bowerbird-si/laravel-rust-image" }
+laravel-rust-image = "0.1"
 ```
 
 ## Generate a thumbnail

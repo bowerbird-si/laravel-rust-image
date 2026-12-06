@@ -12,7 +12,7 @@ This document describes the security boundaries, threats, and mitigations for `l
 
 1. **Untrusted image bytes** passed to `ImageManager::read`, `Image::read`, EXIF/orientation readers, and format encoders (HTTP multipart uploads, base64 data URIs, object storage blobs). Inputs may be truncated, corrupted, polyglot, deeply animated, or carry spoofed chunk sizes.
 2. **Untrusted dimension/transform parameters** (when applications forward crop/resize query parameters): width, height, offsets, blur radius, and padding dimensions must be validated against configured maximum canvas bounds before allocating output buffers.
-3. **Trusted configuration:** The application sets `ImageOptions` input, dimension, pixel, and GIF frame limits. The metadata and resampling limits are derived from these settings and capped separately.
+3. **Trusted configuration:** The application sets `ImageOptions` input, dimension, pixel, and frame limits for GIF and WebP. Before constructing the WebP decoder, the preflight validates every declared animation frame and its embedded bitstream dimensions, and enforces the cumulative canvas-pixel budget. Metadata and resampling limits are derived from these settings and capped separately.
 
 ## 3. Threats and mitigations
 

@@ -6,10 +6,14 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-06
+
 ### Added
 
-- The package scaffold.
+- `laravel-rust-image-core` decodes JPEG, PNG, GIF, WebP and BMP, and provides raster transforms, GIF animation and encoding without a framework dependency.
+- `laravel-rust-image` adds a Laravel for Rust 0.2 service provider, image configuration and typed image HTTP responses.
+- PHP conformance fixtures cover Intervention Image 3.11.10 and Intervention Image Laravel 4.1.1.
 
-- A framework-free image manager for bounded decoding, raster transforms, GIF animation and encoding.
-- A Laravel for Rust service provider, image configuration and typed image HTTP responses.
-- Pinned PHP conformance oracles for Intervention Image v3 and Intervention Image Laravel 4.1.1.
+### Security
+
+- Bound image input, dimensions, frames and resampling work. Validate WebP container bounds and frame dimensions before constructing the decoder.
