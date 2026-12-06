@@ -1,0 +1,36 @@
+[package]
+name = "laravel-rust-image-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace]
+members = ["."]
+
+[dependencies]
+libfuzzer-sys = "0.4"
+laravel-rust-image-core = { path = "../crates/core" }
+
+[[bin]]
+name = "decode_and_metadata"
+path = "fuzz_targets/decode_and_metadata.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "webp_container"
+path = "fuzz_targets/webp_container.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "transforms"
+path = "fuzz_targets/transforms.rs"
+test = false
+doc = false
+bench = false
