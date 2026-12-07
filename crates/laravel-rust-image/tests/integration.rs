@@ -79,3 +79,32 @@ fn svg_and_non_raster_inputs_are_rejected() {
     ));
     assert_eq!(Format::parse("image/jpeg"), Some(Format::Jpeg));
 }
+
+#[cfg(feature = "avif")]
+#[tokio::test]
+async fn provider_creates_an_avif_thumbnail_response() -> Result<(), Error> {
+    use laravel_rust_image::{Alignment, Color, into_image_response};
+
+    let app = Application::configure()
+        .with_providers(|providers| {
+            providers.add(ImageServiceProvider);
+        })
+        .with_env("IMAGE_MAX_DIMENSION", "64")
+        .create();
+    let manager = app.resolve::<ImageManager>().await;
+    let input = manager.create(16, 12)?.fill(Color::rgb(63, 133, 201)).to_png()?;
+    let mut image = manager.read_stream(Cursor::new(input.to_bytes()))?;
+    image.cover(8, 6, Alignment::Center)?;
+    let encoded = image.to_avif(Some(90))?;
+    assert_eq!(encoded.format(), Format::Avif);
+    assert_eq!(encoded.to_bytes().get(4..12), Some(b"ftypavif".as_slice()));
+    assert!(matches!(
+        manager.read(encoded.to_bytes()),
+        Err(Error::Unsupported(_))
+    ));
+    assert_eq!(
+        into_image_response(encoded).headers()["content-type"],
+        "image/avif"
+    );
+    Ok(())
+}

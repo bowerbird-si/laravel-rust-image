@@ -23,6 +23,24 @@ For framework-free usage (CLI tools, background workers, libraries), depend on t
 laravel-rust-image-core = "0.1"
 ```
 
+### Enable AVIF output (optional)
+
+Add `features = ["avif"]` to either crate dependency to encode still AVIF:
+
+```toml
+[dependencies]
+laravel-rust-image = { git = "https://github.com/bowerbird-si/laravel-rust-image", features = ["avif"] }
+```
+
+Encode an image with `image.to_avif(Some(85))?`. The feature uses the
+`image` crate's `avif` encoder, backed by `ravif` and `rav1e`. It adds no
+copyleft dependency or NASM requirement and does not change the first-party
+`unsafe_code = "forbid"` policy. Reading AVIF still returns `Error::Unsupported`
+in both builds. AVIF decoding is planned for phase 2.
+
+See [AVIF encoding](transforms-and-encoding.md#avif) for the codec's quality
+and metadata behavior.
+
 ## Quick start: create a WebP thumbnail response
 
 ```rust

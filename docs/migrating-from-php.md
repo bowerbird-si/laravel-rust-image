@@ -39,6 +39,7 @@ let response = into_image_response(thumb.to_webp(Some(90))?);
 | `greyscale`, `invert`, `brightness`, `contrast`, `colorize`, `blur` | Same names (`blur` capped at 32 passes) |
 | `fill($color)`, `fill($color, $x, $y)`, `place(...)` | `fill(color)`, `fill_region(color, x, y)`, `place(&stamp, anchor, offset, opacity)` |
 | `encode()`, `toPng()`, `toJpeg()`, `toWebp()`, `toGif()`, `toBmp()` | `encode_auto(None)`, `to_png()`, `to_jpeg(q)`, `to_webp(q)`, `to_gif()`, `to_bmp()` |
+| `toAvif($quality = 75)`, `Format::AVIF` | `to_avif(quality)`, `Format::Avif` (enable the `avif` Cargo feature) |
 | `encodeByMediaType`, `encodeByExtension`, `encodeByPath`, `save` | `encode_by_media_type`, `encode_by_extension`, `encode_by_path`, `save` |
 | `(string) $encoded`, `$encoded->mediaType()`, `$encoded->toDataUri()` | `encoded.to_bytes()`, `encoded.media_type()`, `encoded.to_data_uri()` |
 | `Response::image($image)` | `image_response(&image, None, None)?` or `into_image_response(encoded)` |
@@ -47,7 +48,8 @@ let response = into_image_response(thumb.to_webp(Some(90))?);
 ## Behavioral differences from PHP
 
 - **Single pure-Rust engine:** Images stay in RGBA8 in memory with pure Rust codecs rather than loading GD, Imagick or Vips. Native driver handles, dynamic driver switching, and custom PHP modifier/encoder/decoder classes are not exposed.
-- **Supported formats:** JPEG, PNG, GIF, WebP and BMP are supported. SVG is rejected with `Error::Svg`; JPEG 2000, AVIF, TIFF and HEIC return `Error::UnsupportedInput`. Only GIF retains multi-frame animations; APNG and animated WebP are not retained.
+- **Supported formats:** JPEG, PNG, GIF, WebP and BMP are supported by default. JPEG 2000, TIFF and HEIC return `Error::UnsupportedInput`, and SVG returns `Error::Svg`. Only GIF retains multi-frame animations.
+- **AVIF:** PHP uses the installed GD or Imagick driver's AVIF capability. Rust uses the opt-in `avif` Cargo feature in both the standalone and Laravel crates. The first phase supports encoding with `.avif`, `image/avif` and `image/x-avif`, but does not embed ICC profiles. AVIF input returns `Error::Unsupported` until phase 2 adds decoding.
 - **Colors:** `Color::from_str` parses 3/4/6/8-digit hex strings (with or without `#`) and `"transparent"`. CSS named colors, `rgb(...)`, HSL and CMYK strings do not parse as `Color`.
 - **Codec output:** Encoded bytes and file sizes differ from GD/Imagick. JPEG and WebP accept `Option<u8>` quality (default 75, clamped `1..=100`); WebP quality `Some(100)` encodes lossless WebP. GIF palettes and transparent RGB values can differ.
 - **Rotation, placement and blur:** Oblique rotation uses nearest-neighbor sampling on the full geometric bounding box, which can be larger than GD's canvas. Partial-opacity `place` uses standard alpha compositing. `blur` is capped at 32 passes.

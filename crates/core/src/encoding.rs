@@ -29,6 +29,8 @@ pub enum Format {
     Webp,
     /// PHP `Format::BMP`, e.g. `image.encode(Format::Bmp, None)?`.
     Bmp,
+    /// PHP `Format::AVIF`, e.g. `image.encode(Format::Avif, Some(85))?` with the `avif` feature.
+    Avif,
 }
 
 impl Format {
@@ -40,6 +42,7 @@ impl Format {
             Self::Gif => "image/gif",
             Self::Webp => "image/webp",
             Self::Bmp => "image/bmp",
+            Self::Avif => "image/avif",
         }
     }
 
@@ -52,6 +55,7 @@ impl Format {
             "gif" | "image/gif" => Some(Self::Gif),
             "webp" | "image/webp" => Some(Self::Webp),
             "bmp" | "image/bmp" | "image/x-ms-bmp" => Some(Self::Bmp),
+            "avif" | "image/avif" | "image/x-avif" => Some(Self::Avif),
             _ => None,
         }
     }
@@ -63,6 +67,7 @@ impl Format {
             Self::Gif => ImageFormat::Gif,
             Self::Webp => ImageFormat::WebP,
             Self::Bmp => ImageFormat::Bmp,
+            Self::Avif => ImageFormat::Avif,
         }
     }
 
@@ -73,6 +78,7 @@ impl Format {
             ImageFormat::Gif => Some(Self::Gif),
             ImageFormat::WebP => Some(Self::Webp),
             ImageFormat::Bmp => Some(Self::Bmp),
+            ImageFormat::Avif => Some(Self::Avif),
             _ => None,
         }
     }
@@ -187,6 +193,18 @@ impl Image {
                     .encode(self.first.as_raw(), w, h, image_webp::ColorType::Rgba8)
                     .map_err(Error::Webp)?;
             }
+            #[cfg(feature = "avif")]
+            Format::Avif => {
+                image::codecs::avif::AvifEncoder::new_with_speed_quality(&mut bytes, 6, quality)
+                    .with_num_threads(Some(2))
+                    .write_image(self.first.as_raw(), w, h, ExtendedColorType::Rgba8)?;
+            }
+            #[cfg(not(feature = "avif"))]
+            Format::Avif => {
+                return Err(Error::Unsupported(
+                    "AVIF encoding requires the `avif` Cargo feature",
+                ));
+            }
             Format::Bmp => {
                 let rgb = RgbImage::from_fn(w, h, |x, y| self.first.get_pixel(x, y).to_rgb());
                 BmpEncoder::new(&mut Cursor::new(&mut bytes)).encode(
@@ -260,6 +278,14 @@ impl Image {
     /// Like PHP's `toWebp`. Example: `image.to_webp(Some(90))?`.
     pub fn to_webp(&self, quality: Option<u8>) -> Result<EncodedImage, Error> {
         self.encode(Format::Webp, quality)
+    }
+
+    /// Like PHP's `toAvif`. Example: `image.to_avif(Some(85))?`.
+    ///
+    /// Requires the `avif` feature. Encodes the first frame and does not embed ICC or EXIF data.
+    /// A missing quality defaults to 75. Values outside 1–100 are clamped.
+    pub fn to_avif(&self, quality: Option<u8>) -> Result<EncodedImage, Error> {
+        self.encode(Format::Avif, quality)
     }
 
     /// Like PHP's `toBitmap`. Example: `image.to_bmp()?`.

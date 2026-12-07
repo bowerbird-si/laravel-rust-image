@@ -6,6 +6,30 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+### Added
+
+- Opt-in still AVIF encoding in both crates, including `Format::Avif`, `image/avif`, `image/x-avif`, `.avif`, and `Image::to_avif`. AVIF decoding remains unavailable and returns `Error::Unsupported`.
+
+### Changed
+
+- **Breaking:** In 0.1.0, AVIF input returned `Error::UnsupportedInput`. It now returns
+  `Error::Unsupported(_)` with or without the `avif` feature. Callers handling
+  unsupported uploads should match both variants.
+
+### Migration from 0.1.0
+
+Before:
+
+```rust
+matches!(error, Error::UnsupportedInput)
+```
+
+After:
+
+```rust
+matches!(error, Error::UnsupportedInput | Error::Unsupported(_))
+```
+
 ## [0.1.0] - 2026-12-06
 
 ### Added

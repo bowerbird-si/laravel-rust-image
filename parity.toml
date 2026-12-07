@@ -744,21 +744,21 @@ id = "image.encode-by-media-type"
 upstream = "Image::encodeByMediaType"
 status = "diverged"
 core = true
-reason = "Rust requires an explicit MIME type and supports the five raster codecs, with numeric quality only."
+reason = "Rust requires an explicit MIME type and supports five raster codecs by default plus AVIF encoding with the opt-in avif feature, with numeric quality only."
 
 [[ability]]
 id = "image.encode-by-extension"
 upstream = "Image::encodeByExtension"
 status = "diverged"
 core = true
-reason = "Rust requires an explicit extension and supports the five raster codecs, with numeric quality only."
+reason = "Rust requires an explicit extension and supports five raster codecs by default plus AVIF encoding with the opt-in avif feature, with numeric quality only."
 
 [[ability]]
 id = "image.encode-by-path"
 upstream = "Image::encodeByPath"
 status = "diverged"
 core = true
-reason = "Rust requires an explicit path and supports the five raster codecs, with numeric quality only."
+reason = "Rust requires an explicit path and supports five raster codecs by default plus AVIF encoding with the opt-in avif feature, with numeric quality only."
 
 [[ability]]
 id = "image.to-jpeg"
@@ -824,8 +824,10 @@ tests = ["conformance/cases/image.json#encode-bmp"]
 [[ability]]
 id = "image.to-avif"
 upstream = "Image::toAvif"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Both default to quality 75. PHP GD accepts 0 and raises ValueError above 100. Rust clamps quality to 1–100."
+tests = ["crates/core/tests/avif.rs::to_avif_encodes_opaque_and_translucent_images"]
 
 [[ability]]
 id = "image.to-tiff"

@@ -43,6 +43,12 @@ This document describes the security boundaries, threats, and mitigations for `l
 - **Risk:** Attackers upload SVG files disguised with `.png` or `.jpg` extensions containing `<script>` tags.
 - **Mitigation:**
   - Inspect magic bytes rather than trusting filenames or HTTP `Content-Type` headers.
+  - AVIF encoding is opt-in and operates on the first frame of an already
+    bounded raster. Reads reject recognized AVIF and AVIF sequence brands with
+    a fixed-size signature check and `Error::Unsupported`. Phase 1 has no AVIF
+    container parser or decoder, does not embed ICC or EXIF in AVIF output, and
+    does not enable NASM or add copyleft dependencies. Phase 2 must address
+    container and pixel allocation limits before decoding untrusted AVIF.
   - Provide explicit SVG detection (`is_svg`) and never silently rasterize or pass through raw SVG bytes as a decoded raster image.
 
 ### T5. Memory safety, panics, and supply chain

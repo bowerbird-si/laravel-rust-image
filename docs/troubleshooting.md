@@ -8,7 +8,8 @@ Common fixes for LimitExceeded budgets, deferred provider config errors, SVG rej
 | --- | --- | --- |
 | `Error::LimitExceeded` | Input bytes, dimensions, total pixels across frames, frame count, or resampling buffer exceeded `ImageOptions` | Inspect `max_input_bytes`, `max_dimension`, `max_pixels`, and `max_frames`, or disable animation decoding |
 | `Error::InvalidGeometry` | Zero width/height or non-finite rotation angle | Pass positive dimensions and finite degrees |
-| `Error::UnsupportedInput` | Unsupported format (AVIF, TIFF, HEIC, JPEG 2000), invalid base64, or malformed data URI | Validate upload format up front; use JPEG, PNG, GIF, WebP, or BMP |
+| `Error::UnsupportedInput` | Unrecognized or unsupported input format (TIFF, HEIC, JPEG 2000), invalid base64, or malformed data URI | Validate upload format up front; use JPEG, PNG, GIF, WebP, or BMP |
+| `Error::Unsupported(_)` | AVIF decoding is unavailable, or AVIF encoding was requested without its feature | Use a supported input format, or enable `avif` for encoding |
 | `Error::Svg` | Input contains SVG markup (never rendered by this raster engine) | Reject SVG uploads with a 415/422 response or handle them separately |
 | `Error::InvalidColor` | Color string is not 3/4/6/8-digit hex or `"transparent"` | Pass hex (`#ffffff`) or `Color::rgb(...)` / `Color::rgba(...)` |
 | `Error::Codec(_)` | Underlying raster decoder/encoder rejected corrupted or incompatible data | Inspect the wrapped `image::ImageError` and reject invalid uploads |
@@ -30,9 +31,16 @@ Common fixes for LimitExceeded budgets, deferred provider config errors, SVG rej
 
 **Symptom:** `manager.read(...)` or `manager.read_data_uri(...)` fails with `Error::Svg` or `Error::UnsupportedInput`.
 
-**Cause:** This raster engine supports only JPEG, PNG, GIF, WebP and BMP. SVGs are rejected explicitly (`Error::Svg`); AVIF, TIFF, HEIC, JPEG 2000, corrupted base64, and data URIs missing the `data:image/<type>;base64,` prefix return `Error::UnsupportedInput`.
+**Cause:** The decoder supports JPEG, PNG, GIF, WebP and BMP. SVGs are rejected explicitly (`Error::Svg`); TIFF, HEIC, JPEG 2000, corrupted base64, and data URIs missing the `data:image/<type>;base64,` prefix return `Error::UnsupportedInput`.
 
 **Fix:** Validate supported upload formats up front and return a 422/415 response for `Error::Svg` and `Error::UnsupportedInput`.
+
+## AVIF returns `Error::Unsupported`
+
+- For output, enable the `avif` Cargo feature in the crate you depend on.
+- For input, use JPEG, PNG, GIF, WebP or BMP. Phase 2 will add AVIF decoding.
+- If the build asks for NASM, check whether another dependency enabled
+  `rav1e/asm`. The `avif` feature alone does not require NASM.
 
 ## Invalid `IMAGE_BLENDING_COLOR` fails only on the first request
 

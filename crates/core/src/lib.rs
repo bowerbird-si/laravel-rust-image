@@ -38,6 +38,9 @@ pub enum Error {
     InvalidGeometry,
     /// The input is not a supported raster source, or invalid base64 was supplied.
     UnsupportedInput,
+    /// The format is recognized, but the operation is unavailable.
+    /// For example, AVIF decoding returns `Error::Unsupported(_)`.
+    Unsupported(&'static str),
     /// The input contains SVG, which this raster engine never renders.
     Svg,
     /// A color is not a supported hexadecimal RGBA or RGB value.
@@ -56,6 +59,7 @@ impl std::fmt::Display for Error {
             Self::LimitExceeded => f.write_str("image exceeds the configured limits"),
             Self::InvalidGeometry => f.write_str("invalid image geometry"),
             Self::UnsupportedInput => f.write_str("unsupported raster image input"),
+            Self::Unsupported(message) => f.write_str(message),
             Self::Svg => f.write_str("SVG is not a supported raster input"),
             Self::InvalidColor => f.write_str("expected RGB or RGBA hex, or transparent"),
             Self::Codec(error) => error.fmt(f),
@@ -89,6 +93,39 @@ impl From<std::io::Error> for Error {
     fn from(error: std::io::Error) -> Self {
         Self::Io(error)
     }
+}
+
+// Recognize AVIF/AVIS without dispatching to a codec. Inspect only the bounded first box.
+fn is_avif_ftyp(bytes: &[u8]) -> bool {
+    let Some((&size, rest)) = bytes.split_first_chunk::<4>() else {
+        return false;
+    };
+    let Some((b"ftyp", rest)) = rest.split_first_chunk::<4>() else {
+        return false;
+    };
+    let (header_len, declared_end) = match u32::from_be_bytes(size) {
+        0 => (8, bytes.len() as u64),
+        1 => {
+            let Some((&size, _)) = rest.split_first_chunk::<8>() else {
+                return false;
+            };
+            (16, u64::from_be_bytes(size))
+        }
+        size => (8, u64::from(size)),
+    };
+    let Ok(box_end) = usize::try_from(declared_end) else {
+        return false;
+    };
+    let Some(payload) = bytes.get(header_len..box_end) else {
+        return false;
+    };
+    let Some((header, compatible)) = payload.split_first_chunk::<8>() else {
+        return false;
+    };
+    let (brands, remainder) = compatible.as_chunks::<4>();
+    remainder.is_empty()
+        && (matches!(&header[..4], b"avif" | b"avis")
+            || brands.iter().any(|brand| matches!(brand, b"avif" | b"avis")))
 }
 
 /// Configuration corresponding to PHP's `Intervention\Image\Config`.
@@ -199,9 +236,16 @@ impl ImageManager {
         if is_svg(bytes) {
             return Err(Error::Svg);
         }
+        if is_avif_ftyp(bytes) {
+            return Err(Error::Unsupported(
+                "AVIF decoding is not yet supported (planned for phase 2); enable the `avif` feature for AVIF encoding",
+            ));
+        }
         let format = image::guess_format(bytes)
             .ok()
             .and_then(Format::from_codec)
+            // The generic signature guesser does not validate box bounds.
+            .filter(|&format| format != Format::Avif)
             .ok_or(Error::UnsupportedInput)?;
         if format == Format::Gif {
             return self.read_gif(bytes);

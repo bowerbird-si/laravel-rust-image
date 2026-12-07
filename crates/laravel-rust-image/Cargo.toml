@@ -14,6 +14,9 @@ repository.workspace = true
 homepage.workspace = true
 authors.workspace = true
 
+[features]
+avif = ["laravel-rust-image-core/avif"]
+
 [dependencies]
 laravel-rust.workspace = true
 laravel-rust-image-core = { version = "0.1.0", path = "../core" }

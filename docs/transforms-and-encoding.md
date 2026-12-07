@@ -85,6 +85,7 @@ GIF is the only format that retains multiple frames across decode and encode. Se
 | `to_png()` | `Format::Png` | RGBA8 lossless; preserves ICC profile unless `strip` is true. |
 | `to_gif()` | `Format::Gif` | Preserves animation frames, delays and loop count. |
 | `to_webp(quality)` | `Format::Webp` | **`Some(100)` encodes lossless WebP**; `1..=99` (default `75`) encodes lossy WebP. |
+| `to_avif(quality)` | `Format::Avif` | Encode the first frame when the `avif` feature is enabled. |
 | `to_bmp()` | `Format::Bmp` | RGB8 bitmap. |
 
 `EncodedImage` provides:
@@ -94,3 +95,30 @@ GIF is the only format that retains multiple frames across decode and encode. Se
 - `format(&self) -> Format` and `media_type(&self) -> &'static str`
 - `to_data_uri(&self) -> String` (`data:<mime>;base64,...`)
 - `save(&self, path) -> Result<(), Error>`
+
+
+## AVIF
+
+With the `avif` Cargo feature, `image.to_avif(Some(85))?` encodes the first frame
+as a still AVIF image and preserves its alpha channel. Quality defaults to 75
+and is clamped to 1–100. PHP's GD driver accepts quality 0 and raises
+`ValueError` above 100. AVIF output does not embed ICC or EXIF.
+
+Use `Format::Avif`, `image/avif`, `image/x-avif`, or a path ending in `.avif` to
+choose AVIF output. Format names are recognized even without the feature, but an
+encode then returns `Error::Unsupported`. AVIF decoding always returns
+`Error::Unsupported` in phase 1. Phase 2 will add decoding.
+
+### Optional assembly acceleration
+
+The encoder does not enable assembly and does not require NASM. If your x86-64
+application build already has NASM, you can opt into `rav1e` 0.8's assembly
+through Cargo feature unification:
+
+```toml
+[target.'cfg(target_arch = "x86_64")'.dependencies]
+rav1e = { version = "0.8", default-features = false, features = ["asm"] }
+```
+
+Cargo applies this to the shared `rav1e` 0.8 dependency used by `ravif`. Neither
+image crate exposes an `avif-asm` feature.

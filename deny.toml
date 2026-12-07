@@ -4,6 +4,10 @@
 version = 2
 yanked = "deny"
 
+[graph]
+# Audit opt-in dependencies in addition to the default graph.
+all-features = true
+
 [licenses]
 version = 2
 # BSL-1.0 covers xxhash-rust in the framework dependency graph.
@@ -15,6 +19,12 @@ confidence-threshold = 0.9
 [[licenses.exceptions]]
 crate = "webpki-root-certs"
 allow = ["CDLA-Permissive-2.0"]
+
+# rav1e uses LLVM's libFuzzer only under cfg(fuzzing). Audit it even though
+# it is not built in standard builds with the avif feature.
+[[licenses.exceptions]]
+crate = "libfuzzer-sys"
+allow = ["NCSA"]
 
 [bans]
 multiple-versions = "warn"

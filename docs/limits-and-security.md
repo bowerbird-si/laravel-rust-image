@@ -35,7 +35,7 @@ SVG files can contain scripts, external references and XML entities. This crate 
 
 - `manager.read(&bytes)` inspects the leading bytes with `is_svg(bytes)` (handling UTF-8 BOMs, `<?xml ...?>` declarations, XML comments, `<svg ...>` and `<!DOCTYPE svg ...>`) and rejects SVG with `Error::Svg`.
 - `manager.read_data_uri(uri)` explicitly rejects `data:image/svg+xml...` with `Error::Svg` before base64 decoding.
-- Even if an SVG is obfuscated past the prefix hint, format detection accepts only JPEG, PNG, GIF, WebP and BMP magic bytes and rejects everything else with `Error::UnsupportedInput`.
+- Even if an SVG is obfuscated past the prefix hint, the decoder only accepts JPEG, PNG, GIF, WebP and BMP. Recognized AVIF returns `Error::Unsupported`, and unrecognized formats return `Error::UnsupportedInput`.
 
 ## Local-only inputs (no URL fetching)
 
