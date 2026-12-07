@@ -44,7 +44,7 @@ SVG files can contain scripts, external references and XML entities. This crate 
 ## Metadata: EXIF, XMP and ICC profiles
 
 - **EXIF and XMP:** Never re-emitted on encode, regardless of `options.strip`. When `auto_orientation` is `true` (default), EXIF orientation is applied to the pixels on read and discarded.
-- **ICC color profiles:** Preserved on JPEG, PNG and WebP output when `options.strip` is `false` (default). Set `options.strip = true` (or `IMAGE_STRIP=true`) to discard ICC profiles on untrusted uploads as well.
+- **ICC color profiles:** Preserved on JPEG, PNG and WebP output when `options.strip` is `false` (default). Set `options.strip = true` (or `IMAGE_STRIP=true`) to discard ICC profiles on untrusted uploads as well. Opt-in AVIF output never embeds ICC profiles or EXIF/XMP metadata.
 
 ## Safe content types and filenames
 

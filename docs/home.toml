@@ -1,13 +1,17 @@
 # The package's home page on oss.bowerbird.si (the docs site reads it at a pinned commit). The docs overview is
 # docs/index.md. Keep the claims in step with the README; every example here is checked against it.
 
-tagline = "Resize, crop and encode JPEG, PNG, GIF, WebP and BMP images in Rust and Laravel for Rust."
-lead = "Port of intervention/image-laravel 4.1.1 with Intervention Image v3 raster behavior, tested against 60 PHP-generated fixtures. Process raster uploads with pure Rust codecs, explicit memory and dimension budgets, and typed Laravel HTTP responses."
+tagline = "Resize, crop and encode JPEG, PNG, GIF, WebP, BMP and opt-in AVIF images in Rust and Laravel for Rust."
+lead = "Port of intervention/image-laravel 4.1.1 with Intervention Image v3 raster behavior, tested against 60 PHP-generated fixtures. Process raster uploads with pure Rust codecs, opt-in pure-Rust AVIF encoding, explicit memory and dimension budgets, and typed Laravel HTTP responses."
 install = "cargo add laravel-rust-image"
 
 [[feature]]
 title = "Pure Rust codecs, five raster formats"
 text = "Read and encode JPEG, PNG, GIF (including animated GIF frames), WebP (lossy and lossless) and BMP without linking libgd or ImageMagick."
+
+[[feature]]
+title = "Opt-in pure-Rust AVIF encoding"
+text = "Enable the `avif` feature in either crate for still RGBA8 AVIF encoding (`to_avif`, `Format::Avif`, `image/avif`) with no NASM requirement. Decoding returns `Error::Unsupported` until phase 2."
 
 [[feature]]
 title = "Intervention-style transforms"
@@ -73,4 +77,19 @@ let app = Application::configure()
         providers.add(ImageServiceProvider);
     })
     .create();
+"""
+
+[[example]]
+title = "Encode an AVIF thumbnail response"
+text = "Enable `features = [\"avif\"]` to encode still AVIF in pure Rust (no NASM required) and serve it with `Content-Type: image/avif`."
+lang = "rust"
+code = """
+use laravel_rust_image::{Alignment, Color, Format, Image, into_image_response};
+
+let source = Image::create(16, 12)?.fill(Color::rgb(63, 133, 201)).to_png()?;
+let mut image = Image::read(source.to_bytes())?;
+image.cover(8, 6, Alignment::Center)?;
+let encoded = image.to_avif(Some(90))?;
+assert_eq!(encoded.format(), Format::Avif);
+assert_eq!(into_image_response(encoded).headers()["content-type"], "image/avif");
 """

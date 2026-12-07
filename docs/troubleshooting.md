@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Common fixes for LimitExceeded budgets, deferred provider config errors, SVG rejection, JPEG alpha flattening, GIF animation and rotation direction.
+Common fixes for LimitExceeded budgets, AVIF Error::Unsupported, deferred config errors, SVG rejection, JPEG alpha flattening, GIF animation and rotation.
 
 ## `Error` reference (`laravel_rust_image::Error`)
 
@@ -27,20 +27,19 @@ Common fixes for LimitExceeded budgets, deferred provider config errors, SVG rej
 
 **Fix:** Inspect `options.max_pixels`, `options.max_frames` and `options.max_input_bytes`. For animated uploads where only a still preview is needed, set `options.decode_animation = false` so only frame 0 is decoded.
 
-## `Error::Svg` or `Error::UnsupportedInput` when reading an upload
+## `Error::Svg`, `Error::UnsupportedInput` or `Error::Unsupported` when reading an upload
 
-**Symptom:** `manager.read(...)` or `manager.read_data_uri(...)` fails with `Error::Svg` or `Error::UnsupportedInput`.
+**Symptom:** `manager.read(...)` or `manager.read_data_uri(...)` fails with `Error::Svg`, `Error::UnsupportedInput`, or `Error::Unsupported(_)`.
 
-**Cause:** The decoder supports JPEG, PNG, GIF, WebP and BMP. SVGs are rejected explicitly (`Error::Svg`); TIFF, HEIC, JPEG 2000, corrupted base64, and data URIs missing the `data:image/<type>;base64,` prefix return `Error::UnsupportedInput`.
+**Cause:** The decoder supports JPEG, PNG, GIF, WebP and BMP. SVGs are rejected explicitly (`Error::Svg`); recognized AVIF inputs return `Error::Unsupported(_)` in every build (`0.2.0` breaking change from `0.1.0`'s `Error::UnsupportedInput`); TIFF, HEIC, JPEG 2000, corrupted base64, and malformed data URIs return `Error::UnsupportedInput`.
 
-**Fix:** Validate supported upload formats up front and return a 422/415 response for `Error::Svg` and `Error::UnsupportedInput`.
+**Fix:** Validate supported upload formats up front and return a 422/415 response for `Error::Svg | Error::UnsupportedInput | Error::Unsupported(_)`.
 
 ## AVIF returns `Error::Unsupported`
 
-- For output, enable the `avif` Cargo feature in the crate you depend on.
-- For input, use JPEG, PNG, GIF, WebP or BMP. Phase 2 will add AVIF decoding.
-- If the build asks for NASM, check whether another dependency enabled
-  `rav1e/asm`. The `avif` feature alone does not require NASM.
+- **Encoding without the feature (`"AVIF encoding requires the `avif` Cargo feature"`):** Enable `features = ["avif"]` on `laravel-rust-image` or `laravel-rust-image-core`.
+- **Decoding AVIF input (`"AVIF decoding is not yet supported (planned for phase 2); enable the `avif` feature for AVIF encoding"`):** Phase 1 is encode-only in both default and `avif` builds; AVIF decoding waits for phase 2 (`rav1d` 1.1.1+). Accept JPEG, PNG, GIF, WebP or BMP for uploads.
+- **Build asks for NASM:** The `avif` feature stays pure Rust and never requires NASM. Check `cargo tree -e features -i rav1e` to see whether your workspace or another dependency enabled `rav1e/asm`. See [Optional assembly acceleration](transforms-and-encoding.md#optional-assembly-acceleration).
 
 ## Invalid `IMAGE_BLENDING_COLOR` fails only on the first request
 

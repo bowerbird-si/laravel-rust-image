@@ -1,8 +1,8 @@
 # Cookbook
 
-Compiled recipes for responsive thumbnails, watermarking, animated GIFs, pixel filters, upload limits and Laravel for Rust HTTP responses.
+Compiled recipes for WebP, JPEG and AVIF thumbnails, watermarking, animated GIFs, pixel filters, upload limits and Laravel HTTP responses.
 
-Every snippet below is compiled and verified in [tests/cookbook.rs](../crates/laravel-rust-image/tests/cookbook.rs).
+Every snippet below is compiled and verified in [tests/cookbook.rs](../crates/laravel-rust-image/tests/cookbook.rs) or [tests/integration.rs](../crates/laravel-rust-image/tests/integration.rs).
 
 ## 1. Generate responsive WebP and JPEG thumbnails
 
@@ -204,3 +204,39 @@ async fn laravel_image_flow() -> Result<(), Error> {
     Ok(())
 }
 ```
+
+## 7. Encode an AVIF thumbnail response (`avif` feature)
+
+Enable `laravel-rust-image = { version = "0.2", features = ["avif"] }` to encode still RGBA8 AVIF responses in pure Rust without NASM. Reading AVIF input returns `Error::Unsupported(_)` until phase 2 adds decoding, so match `Error::UnsupportedInput | Error::Unsupported(_)` on upload routes.
+
+```rust
+use std::io::Cursor;
+use laravel::Application;
+use laravel_rust_image::{
+    Alignment, Color, Error, Format, ImageManager, ImageServiceProvider, into_image_response,
+};
+
+async fn avif_thumbnail_response() -> Result<(), Error> {
+    let app = Application::configure()
+        .with_providers(|providers| {
+            providers.add(ImageServiceProvider);
+        })
+        .with_env("IMAGE_MAX_DIMENSION", "64")
+        .create();
+
+    let manager = app.resolve::<ImageManager>().await;
+    let input = manager.create(16, 12)?.fill(Color::rgb(63, 133, 201)).to_png()?;
+    let mut image = manager.read_stream(Cursor::new(input.to_bytes()))?;
+    image.cover(8, 6, Alignment::Center)?;
+
+    let encoded = image.to_avif(Some(90))?;
+    assert_eq!(encoded.format(), Format::Avif);
+    assert!(matches!(manager.read(encoded.to_bytes()), Err(Error::Unsupported(_))));
+
+    let response = into_image_response(encoded);
+    assert_eq!(response.headers()["content-type"], "image/avif");
+    Ok(())
+}
+```
+
+See [AVIF encoding](transforms-and-encoding.md#avif) for quality clamping, metadata behavior, and optional x86-64 `rav1e` assembly acceleration.

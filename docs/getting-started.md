@@ -33,13 +33,20 @@ laravel-rust-image = { version = "0.2", features = ["avif"] }
 ```
 
 Encode an image with `image.to_avif(Some(85))?`. The feature uses the
-`image` crate's `avif` encoder, backed by `ravif` and `rav1e`. It adds no
-copyleft dependency or NASM requirement and does not change the first-party
-`unsafe_code = "forbid"` policy. Reading AVIF still returns `Error::Unsupported`
-in both builds. AVIF decoding is planned for phase 2.
+`image` crate's `avif` encoder, backed by `ravif` and `rav1e`. It stays pure
+Rust with no copyleft dependency or NASM requirement and keeps the first-party
+`unsafe_code = "forbid"` policy. Phase 1 is encode-only: reading AVIF input
+always returns `Error::Unsupported(_)` in both default and `avif` builds until
+phase 2 adds decoding (waiting for `rav1d` 1.1.1+).
 
-See [AVIF encoding](transforms-and-encoding.md#avif) for the codec's quality
-and metadata behavior.
+> **Upgrading from 0.1.0:** AVIF uploads previously returned `Error::UnsupportedInput`
+> and now return `Error::Unsupported(_)` in every build. Upload handlers matching
+> unsupported formats should match `Error::UnsupportedInput | Error::Unsupported(_)`.
+> See [Upgrading from 0.1.0 to 0.2.0](migrating-from-php.md#upgrading-from-010-to-020).
+
+See [AVIF encoding](transforms-and-encoding.md#avif) for quality clamping,
+Intervention parity details, metadata behavior, and optional `rav1e` assembly
+acceleration on x86-64.
 
 ## Quick start: create a WebP thumbnail response
 

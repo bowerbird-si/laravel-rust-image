@@ -69,7 +69,7 @@ Inspect dimensions, metadata and frames at any point:
 - `pick_color(x, y) -> Option<Color>` (frame 0)
 - `is_animated()`, `frame_count()`, `frame_delay_ms(index)`
 
-GIF is the only format that retains multiple frames across decode and encode. Set `options.decode_animation = false` when you only need frame 0 from uploaded GIFs. Encoding an animated image to PNG, JPEG, WebP or BMP encodes frame 0.
+GIF is the only format that retains multiple frames across decode and encode. Set `options.decode_animation = false` when you only need frame 0 from uploaded GIFs. Encoding an animated image to PNG, JPEG, WebP, AVIF or BMP encodes frame 0.
 
 ## Encoding and `EncodedImage`
 
@@ -85,7 +85,7 @@ GIF is the only format that retains multiple frames across decode and encode. Se
 | `to_png()` | `Format::Png` | RGBA8 lossless; preserves ICC profile unless `strip` is true. |
 | `to_gif()` | `Format::Gif` | Preserves animation frames, delays and loop count. |
 | `to_webp(quality)` | `Format::Webp` | **`Some(100)` encodes lossless WebP**; `1..=99` (default `75`) encodes lossy WebP. |
-| `to_avif(quality)` | `Format::Avif` | Encode the first frame when the `avif` feature is enabled. |
+| `to_avif(quality)` | `Format::Avif` | Encodes frame 0 with alpha when the `avif` feature is enabled (default `75`, clamped `1..=100`). |
 | `to_bmp()` | `Format::Bmp` | RGB8 bitmap. |
 
 `EncodedImage` provides:
@@ -99,26 +99,36 @@ GIF is the only format that retains multiple frames across decode and encode. Se
 
 ## AVIF
 
-With the `avif` Cargo feature, `image.to_avif(Some(85))?` encodes the first frame
-as a still AVIF image and preserves its alpha channel. Quality defaults to 75
-and is clamped to 1–100. PHP's GD driver accepts quality 0 and raises
-`ValueError` above 100. AVIF output does not embed ICC or EXIF.
+AVIF support in `0.2.0` is **encode-only** (phase 1) and opt-in via the `avif`
+Cargo feature on either `laravel-rust-image` or `laravel-rust-image-core`:
 
-Use `Format::Avif`, `image/avif`, `image/x-avif`, or a path ending in `.avif` to
-choose AVIF output. Format names are recognized even without the feature, but an
-encode then returns `Error::Unsupported`. AVIF decoding always returns
-`Error::Unsupported` in phase 1. Phase 2 will add decoding.
+- **Encoding (`avif` feature):** `image.to_avif(Some(85))?` encodes frame 0 as a
+  still RGBA8 AVIF image (`ravif`/`rav1e`, speed 6, 2 threads) and preserves
+  transparency. Animated GIF inputs encode only frame 0, and AVIF output never
+  embeds ICC or EXIF metadata.
+- **Intervention Image parity:** Both PHP Intervention and Rust default to
+  quality `75`, but PHP's GD driver accepts quality `0` and raises `ValueError`
+  above `100`, whereas Rust clamps `quality` to `1..=100` (`Some(0)` encodes at
+  `1`, `Some(255)` encodes at `100`).
+- **Format names without the feature:** `Format::Avif`, `image/avif`,
+  `image/x-avif`, and `.avif` are always recognized by `Format::parse`,
+  `encode`, `encode_by_media_type`, `encode_by_extension`, `encode_by_path`, and
+  `save`. Calling any of them without the `avif` feature returns
+  `Error::Unsupported("AVIF encoding requires the `avif` Cargo feature")`.
+- **Decoding (phase 2):** Reading AVIF or AVIF-sequence (`avif`/`avis`) input
+  always returns `Error::Unsupported(...)` in both default and `avif` builds.
+  Phase 2 decoding waits for `rav1d` 1.1.1+ and bounded container validation.
 
 ### Optional assembly acceleration
 
-The encoder does not enable assembly and does not require NASM. If your x86-64
-application build already has NASM, you can opt into `rav1e` 0.8's assembly
-through Cargo feature unification:
+The `avif` feature stays pure Rust with assembly disabled and requires no NASM.
+If your x86-64 application build already installs NASM and wants faster AVIF
+encoding, opt into `rav1e` 0.8's assembly through Cargo feature unification:
 
 ```toml
 [target.'cfg(target_arch = "x86_64")'.dependencies]
 rav1e = { version = "0.8", default-features = false, features = ["asm"] }
 ```
 
-Cargo applies this to the shared `rav1e` 0.8 dependency used by `ravif`. Neither
-image crate exposes an `avif-asm` feature.
+Cargo unifies this onto the shared `rav1e` 0.8 dependency used by `ravif`.
+Neither image crate exposes an `avif-asm` feature.
