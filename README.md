@@ -10,7 +10,7 @@ Rust port of [`intervention/image-laravel`](https://github.com/Intervention/imag
 
 ```toml
 [dependencies]
-laravel-rust-image = "0.1"
+laravel-rust-image = "0.2"
 ```
 
 ```rust

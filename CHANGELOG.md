@@ -6,6 +6,8 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-07
+
 ### Added
 
 - Opt-in still AVIF encoding in both crates, including `Format::Avif`, `image/avif`, `image/x-avif`, `.avif`, and `Image::to_avif`. AVIF decoding remains unavailable and returns `Error::Unsupported`.

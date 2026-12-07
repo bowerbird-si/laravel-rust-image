@@ -13,14 +13,14 @@ Add the crate from crates.io:
 
 ```toml
 [dependencies]
-laravel-rust-image = "0.1"
+laravel-rust-image = "0.2"
 ```
 
 For framework-free usage (CLI tools, background workers, libraries), depend on the core crate instead:
 
 ```toml
 [dependencies]
-laravel-rust-image-core = "0.1"
+laravel-rust-image-core = "0.2"
 ```
 
 ### Enable AVIF output (optional)
@@ -29,7 +29,7 @@ Add `features = ["avif"]` to either crate dependency to encode still AVIF:
 
 ```toml
 [dependencies]
-laravel-rust-image = { git = "https://github.com/bowerbird-si/laravel-rust-image", features = ["avif"] }
+laravel-rust-image = { version = "0.2", features = ["avif"] }
 ```
 
 Encode an image with `image.to_avif(Some(85))?`. The feature uses the
