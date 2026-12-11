@@ -207,7 +207,7 @@ async fn laravel_image_flow() -> Result<(), Error> {
 
 ## 7. Encode an AVIF thumbnail response (`avif` feature)
 
-Enable `laravel-rust-image = { version = "0.2", features = ["avif"] }` to encode still RGBA8 AVIF responses in pure Rust without NASM. Reading AVIF input returns `Error::Unsupported(_)` until phase 2 adds decoding, so match `Error::UnsupportedInput | Error::Unsupported(_)` on upload routes.
+Enable `laravel-rust-image = { version = "0.3", features = ["avif"] }` to encode still RGBA8 AVIF responses in pure Rust without NASM. Reading AVIF input returns `Error::Unsupported(_)` until phase 2 adds decoding, so match `Error::UnsupportedInput | Error::Unsupported(_)` on upload routes.
 
 ```rust
 use std::io::Cursor;

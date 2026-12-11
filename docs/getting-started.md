@@ -6,21 +6,21 @@ Install laravel-rust-image for Laravel for Rust integration, or laravel-rust-ima
 
 | Crate | Purpose | Framework dependency |
 | --- | --- | --- |
-| `laravel-rust-image` | `ImageServiceProvider`, `ImageConfig`, `configured_manager`, `into_image_response`, `image_response`, plus re-exports of every core type. | `laravel-rust` 0.2 |
+| `laravel-rust-image` | `ImageServiceProvider`, `ImageConfig`, `configured_manager`, `into_image_response`, `image_response`, plus re-exports of every core type. | `laravel-rust` 0.3 |
 | `laravel-rust-image-core` | Standalone `ImageManager`, `ImageOptions`, `Image`, `Alignment`, `Color`, `Format`, `EncodedImage`, `Orientation`, `Error` and `is_svg`. | None |
 
 Add the crate from crates.io:
 
 ```toml
 [dependencies]
-laravel-rust-image = "0.2"
+laravel-rust-image = "0.3"
 ```
 
 For framework-free usage (CLI tools, background workers, libraries), depend on the core crate instead:
 
 ```toml
 [dependencies]
-laravel-rust-image-core = "0.2"
+laravel-rust-image-core = "0.3"
 ```
 
 ### Enable AVIF output (optional)
@@ -29,7 +29,7 @@ Add `features = ["avif"]` to either crate dependency to encode still AVIF:
 
 ```toml
 [dependencies]
-laravel-rust-image = { version = "0.2", features = ["avif"] }
+laravel-rust-image = { version = "0.3", features = ["avif"] }
 ```
 
 Encode an image with `image.to_avif(Some(85))?`. The feature uses the

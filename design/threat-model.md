@@ -57,6 +57,9 @@ This document describes the security boundaries, threats, and mitigations for `l
   - `#![forbid(unsafe_code)]`, `clippy::unwrap_used = "deny"`, `clippy::expect_used = "deny"` across all library crates.
   - Pure-Rust decoding/encoding stack (zero C `libgd`, `libjpeg`, `libpng`, or `ImageMagick` bindings).
   - `cargo-deny` runs in `scripts/kit ci` and daily fleet checks.
+- The HTTP adapter depends on Laravel for Rust 0.3. The framework-free raster
+  crate does not depend on Laravel, and the adapter uses the same decoding and
+  transformation limits as the core.
   - Maintain `cargo-fuzz` targets with committed seed corpora covering:
     1. Untrusted raster decoding + metadata/orientation extraction (`ImageManager::read` with strict limits).
     2. Transform pipeline (`resize`, `scale_down`, `cover`, `crop`, `pad`, `rotate`, `blur`) on decoded synthetic buffers.

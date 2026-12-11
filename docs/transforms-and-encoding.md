@@ -99,7 +99,7 @@ GIF is the only format that retains multiple frames across decode and encode. Se
 
 ## AVIF
 
-AVIF support in `0.2.0` is **encode-only** (phase 1) and opt-in via the `avif`
+AVIF support, introduced in `0.2.0`, is **encode-only** (phase 1) and opt-in via the `avif`
 Cargo feature on either `laravel-rust-image` or `laravel-rust-image-core`:
 
 - **Encoding (`avif` feature):** `image.to_avif(Some(85))?` encodes frame 0 as a

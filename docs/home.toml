@@ -3,7 +3,7 @@
 
 tagline = "Resize, crop and encode JPEG, PNG, GIF, WebP, BMP and opt-in AVIF images in Rust and Laravel for Rust."
 lead = "Port of intervention/image-laravel 4.1.1 with Intervention Image v3 raster behavior, tested against 60 PHP-generated fixtures. Process raster uploads with pure Rust codecs, opt-in pure-Rust AVIF encoding, explicit memory and dimension budgets, and typed Laravel HTTP responses."
-install = "cargo add laravel-rust-image"
+install = "cargo add laravel-rust-image@0.3"
 
 [[feature]]
 title = "Pure Rust codecs, five raster formats"

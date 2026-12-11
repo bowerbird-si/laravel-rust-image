@@ -6,6 +6,38 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-11
+
+Requires `laravel-rust` 0.3 (was 0.2).
+
+### Changed
+
+- **Breaking:** requires `laravel-rust` 0.3 (was 0.2).
+
+### Security
+
+- Updated the locked `serde_json` dependency for RUSTSEC-2026-0649 and RUSTSEC-2026-0650.
+
+### Migration from 0.2
+
+Before
+
+```toml
+[dependencies]
+laravel-rust = { version = "0.2", default-features = false }
+laravel-rust-image = "0.2"
+```
+
+After
+
+```toml
+[dependencies]
+laravel-rust = { version = "0.3", default-features = false }
+laravel-rust-image = "0.3"
+```
+
+The package API and feature flags are unchanged.
+
 ## [0.2.0] - 2026-12-07
 
 ### Added
