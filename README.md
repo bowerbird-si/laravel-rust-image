@@ -79,6 +79,7 @@ for configuration and limits.
 <!-- kit:related -->
 ## Related packages
 
+- [`laravel-go-image`](https://github.com/bowerbird-si/laravel-go-image): the Go version of this package.
 - [`laravel-rust-purifier`](https://github.com/bowerbird-si/laravel-rust-purifier) ([docs](https://oss.bowerbird.si/purifier/)): allow-list HTML sanitization paired with image processing in CMS flows.
 - [`laravel-rust-pdf`](https://github.com/bowerbird-si/laravel-rust-pdf): export HTML pages with processed images to PDF 1.7 documents.
 - [`laravel-rust-avatar`](https://github.com/bowerbird-si/laravel-rust-avatar): initials-based avatar generator when users have no uploaded photo.
